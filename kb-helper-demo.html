@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KB Helper (DEMO)</title>
+<style>
+  :root{
+    --ink:#1f2733; --muted:#5b6675; --line:#d7dde5; --bg:#f4f6f9; --panel:#ffffff;
+    --blue:#1f5fb0; --blue-d:#174a8c; --green:#1f7a3d; --green-bg:#e7f5ec;
+    --red:#b3261e; --red-bg:#fdeceb; --amber:#8a5a00; --amber-bg:#fff5e0;
+    --info:#345; --info-bg:#eef2f7;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:Arial,Helvetica,sans-serif;
+    color:var(--ink); background:var(--bg); line-height:1.5; font-size:15px;
+  }
+  /* DEMO banner — persistent, not dismissible */
+  #demo-banner{
+    position:sticky; top:0; z-index:50;
+    background:#5b3c00; color:#fff; text-align:center;
+    padding:8px 12px; font-weight:600; letter-spacing:.2px;
+    border-bottom:2px solid #3d2800;
+  }
+  header.app{ background:var(--panel); border-bottom:1px solid var(--line); padding:16px 20px; }
+  header.app h1{margin:0; font-size:20px}
+  header.app p{margin:4px 0 0; color:var(--muted); font-size:13px}
+  .wrap{max-width:1080px; margin:0 auto; padding:0 16px}
+
+  nav.tabs{display:flex; gap:4px; max-width:1080px; margin:14px auto 0; padding:0 16px; flex-wrap:wrap}
+  nav.tabs button{
+    background:#e7ecf2; border:1px solid var(--line); border-bottom:none;
+    padding:10px 16px; font-size:14px; font-weight:600; color:var(--muted);
+    cursor:pointer; border-radius:6px 6px 0 0;
+  }
+  nav.tabs button.active{background:var(--panel); color:var(--ink)}
+  .tabpanel{display:none; background:var(--panel); border:1px solid var(--line);
+    border-radius:0 6px 6px 6px; padding:18px; margin:0 16px 28px; max-width:1080px;}
+  .tabpanel.active{display:block}
+  @media(min-width:1112px){ .tabpanel{margin-left:auto; margin-right:auto} }
+
+  h2.sec{font-size:16px; margin:0 0 10px}
+  h2.sec .sub{font-weight:400; font-size:12.5px; color:var(--muted); margin-left:8px}
+  label.fld{display:block; font-weight:600; font-size:13px; margin:0 0 4px}
+  textarea{
+    width:100%; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px;
+    border:1px solid var(--line); border-radius:6px; padding:10px; resize:vertical;
+  }
+  .row{display:flex; gap:18px; flex-wrap:wrap}
+  .col-main{flex:1 1 560px; min-width:320px}
+  .col-side{flex:1 1 280px; min-width:260px}
+
+  fieldset.aud{border:1px solid var(--line); border-radius:6px; padding:8px 12px; margin:12px 0}
+  fieldset.aud legend{font-weight:600; font-size:12px; color:var(--muted); padding:0 4px}
+  fieldset.aud label{margin-right:16px; font-size:14px; cursor:pointer}
+
+  button.primary{ background:var(--blue); color:#fff; border:none; border-radius:6px;
+    padding:10px 18px; font-size:14px; font-weight:600; cursor:pointer; }
+  button.primary:hover{background:var(--blue-d)}
+  button.ghost{ background:#fff; color:var(--blue-d); border:1px solid var(--blue);
+    border-radius:6px; padding:8px 14px; font-size:13px; font-weight:600; cursor:pointer; }
+  button.ghost:hover{background:#eef4fb}
+  .copy-status{font-size:12px; color:var(--green); margin-left:10px}
+
+  /* preview + view toggle */
+  .view-toggle{display:inline-flex; margin:0 0 8px; border:1px solid var(--line);
+    border-radius:6px; overflow:hidden}
+  .view-toggle button{background:#fff; border:none; border-right:1px solid var(--line);
+    padding:6px 12px; font-size:12.5px; font-weight:600; color:var(--muted); cursor:pointer}
+  .view-toggle button:last-child{border-right:none}
+  .view-toggle button.active{background:var(--blue); color:#fff}
+  iframe.preview{width:100%; height:340px; border:1px solid var(--line);
+    border-radius:6px; background:#fff; display:block}
+
+  /* findings */
+  #findings{margin-top:8px}
+  .finding{ border:1px solid var(--line); border-left-width:5px; border-radius:6px;
+    padding:10px 12px; margin:8px 0; background:#fff; }
+  .finding-problem{border-left-color:var(--red)}
+  .finding-warning{border-left-color:#d99100}
+  .finding-info{border-left-color:#7a8aa0}
+  .f-head{display:flex; align-items:center; gap:8px; margin-bottom:4px}
+  .badge{font-size:11px; font-weight:700; padding:2px 7px; border-radius:10px; letter-spacing:.4px}
+  .badge-problem{background:var(--red-bg); color:var(--red)}
+  .badge-warning{background:var(--amber-bg); color:var(--amber)}
+  .badge-info{background:var(--info-bg); color:var(--info)}
+  .f-check{font-weight:600; font-size:13px; color:var(--muted)}
+  .f-what{font-weight:600; margin:2px 0 6px}
+  .f-label{font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); margin-top:6px}
+  .f-where pre{ margin:2px 0 0; background:#f6f8fa; border:1px solid var(--line); border-radius:4px;
+    padding:6px 8px; font-size:12px; white-space:pre-wrap; word-break:break-word; overflow-x:auto; }
+  .f-where mark{background:#ffe28a; padding:0 1px}
+  .f-action{font-size:13.5px}
+  .fade-in{animation:fadeIn .32s ease both}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+
+  details.rules{border:1px solid var(--line); border-radius:6px; background:#fbfcfe}
+  details.rules>summary{cursor:pointer; padding:10px 12px; font-weight:700; font-size:14px;
+    background:#eef4fb; border-radius:6px; list-style:none}
+  details.rules>summary::-webkit-details-marker{display:none}
+  details.rules>summary::before{content:"▸ "; color:var(--blue)}
+  details.rules[open]>summary::before{content:"▾ "}
+  details.rules .rules-body{padding:8px 14px 12px}
+  details.rules ol{margin:6px 0 0; padding-left:20px}
+  details.rules li{margin:7px 0; font-size:13.5px}
+  details.rules .sim{color:var(--amber); font-weight:600}
+  .cleaned-wrap{margin-top:18px}
+
+  /* readable diff */
+  .rdiff{background:#fbfcfe; border:1px solid var(--line); border-radius:6px;
+    padding:12px 16px; font-size:15px; line-height:1.75}
+  .rdiff del{background:var(--red-bg); color:var(--red); text-decoration:line-through; padding:0 2px; border-radius:3px}
+  .rdiff ins{background:var(--green-bg); color:var(--green); text-decoration:none; padding:0 2px; border-radius:3px}
+  .rdiff .nochange{color:var(--muted); font-style:italic}
+  .struct{margin:16px 0 0}
+  .struct h3{font-size:12px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); margin:0 0 6px}
+  .struct ul{margin:0; padding-left:20px}
+  .struct li{margin:5px 0; font-size:13.5px}
+  .diff-legend{font-size:12.5px; color:var(--muted); margin:10px 0}
+  .diff-legend .chip{display:inline-block; padding:1px 7px; border-radius:4px; font-weight:600; margin-right:6px}
+  .chip-add{background:var(--green-bg); color:var(--green)}
+  .chip-del{background:var(--red-bg); color:var(--red)}
+  pre.diff{background:#fbfcfe; border:1px solid var(--line); border-radius:6px; padding:10px;
+    font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; overflow-x:auto;
+    white-space:pre; line-height:1.45; margin:0}
+  pre.diff .dl{display:block; padding:0 4px}
+  pre.diff .add{background:var(--green-bg)}
+  pre.diff .del{background:var(--red-bg)}
+  pre.diff .add::before{content:"+ "; color:var(--green)}
+  pre.diff .del::before{content:"- "; color:var(--red)}
+  pre.diff .eq::before{content:"  "}
+  pre.diff .eq{color:#62707f}
+
+  .cover-grid{display:flex; gap:18px; flex-wrap:wrap}
+  .cover-form{flex:1 1 300px; min-width:280px}
+  .cover-out{flex:1 1 420px; min-width:320px}
+  .cover-form label.fld{margin-top:12px}
+  .cover-form input[type=text]{width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font-size:13.5px}
+  textarea#coverNote{min-height:430px; background:#fbfcfe; font-size:13px}
+  .hint{font-size:12px; color:var(--muted); margin-top:4px}
+</style>
+</head>
+<body>
+
+<div id="demo-banner">DEMO — sample data, not connected to ServiceNow</div>
+
+<header class="app">
+  <div class="wrap">
+    <h1>KB Helper</h1>
+    <p>Paste an article's HTML, run quality checks, read the cleaned version and what changed, and generate a cover note for the reviewer. Nothing leaves this page — humans do all copying and publishing.</p>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="check">Check &amp; Clean</button>
+  <button class="tab-btn" data-tab="diff">Diff</button>
+  <button class="tab-btn" data-tab="cover">Cover Note</button>
+</nav>
+
+<!-- ============ TAB 1: CHECK & CLEAN ============ -->
+<section id="tab-check" class="tabpanel active">
+  <div class="row">
+    <div class="col-main">
+      <h2 class="sec">Article HTML <span class="sub">paste the source-code view from ServiceNow's editor</span></h2>
+      <textarea id="input" rows="8" spellcheck="false"></textarea>
+
+      <h2 class="sec" style="margin-top:16px">Article preview <span class="sub">how the pasted article reads</span></h2>
+      <div class="view-toggle" data-target="originalPreview">
+        <button data-style="reading" class="active">Reading view</button>
+        <button data-style="authored">As authored</button>
+      </div>
+      <iframe id="originalPreview" class="preview" sandbox title="Original article preview"></iframe>
+
+      <fieldset class="aud">
+        <legend>Audience</legend>
+        <label><input type="radio" name="aud" value="customer" checked> Customer-facing</label>
+        <label><input type="radio" name="aud" value="internal"> Internal</label>
+      </fieldset>
+
+      <button id="runBtn" class="primary">Run checks</button>
+
+      <h2 class="sec" style="margin-top:20px">Findings</h2>
+      <div id="findings"></div>
+
+      <div class="cleaned-wrap">
+        <h2 class="sec">Cleaned article</h2>
+        <div class="view-toggle" id="cleanedToggle" data-target="cleanedPreview">
+          <button data-style="reading" class="active">Reading view</button>
+          <button data-style="authored">As authored</button>
+          <button data-style="source">HTML source</button>
+        </div>
+        <iframe id="cleanedPreview" class="preview" sandbox title="Cleaned article preview"></iframe>
+        <div id="cleanedSourceWrap" hidden>
+          <textarea id="cleanedOutput" rows="12" readonly spellcheck="false"></textarea>
+        </div>
+        <div style="margin-top:8px">
+          <button class="ghost" id="copyCleanedBtn">Copy cleaned HTML</button>
+          <span class="copy-status" id="copyCleanedStatus"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-side">
+      <details class="rules" open>
+        <summary>What this tool checks for</summary>
+        <div class="rules-body">
+          <ol>
+            <li><strong>Outdated / retired terms.</strong> Replaces names from a maintained list (retired systems, old building names) with the approved current wording.</li>
+            <li><strong>Real heading tags.</strong> Flags short bold paragraphs used as fake headings and converts them to real <code>&lt;h3&gt;</code> headings. Also flags skipped heading levels.</li>
+            <li><strong>Pasted-from-Word formatting.</strong> Strips inline <code>style=</code> attributes, <code>&lt;font&gt;</code> tags, styling-only <code>&lt;span&gt;</code>s, and <code>Mso…</code> classes.</li>
+            <li><strong>Fonts &amp; sizes within editor limits.</strong> The ServiceNow editor only allows Arial / Arial Black and sizes 7, 7.5, 8, 10, 12, 14, 18, 24, 36pt. Flags anything outside that and strips it to the editor default.</li>
+            <li><strong>Image alt text.</strong> Flags images missing meaningful alt text (left for the editor to write).</li>
+            <li><strong>Audience-appropriate language.</strong> On customer-facing articles, flags internal-only jargon and links to internal-only addresses.</li>
+            <li><strong>Link check. <span class="sim">(simulated in this demo)</span></strong> Lists every link; reports the seeded dead link as broken. The real version would test links live — this demo makes no network requests.</li>
+          </ol>
+        </div>
+      </details>
+      <p class="hint">Rules live in one editable config block — easy to add, remove, or change district-specific terms, fonts, and sizes.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TAB 2: DIFF ============ -->
+<section id="tab-diff" class="tabpanel">
+  <h2 class="sec">What changed</h2>
+  <div class="view-toggle" id="diffToggle">
+    <button data-style="readable" class="active">Readable</button>
+    <button data-style="source">HTML source</button>
+  </div>
+
+  <div id="diffReadableWrap">
+    <div class="diff-legend">
+      <span class="chip chip-del">removed</span>
+      <span class="chip chip-add">added</span>
+      Text changes are shown inline below. Formatting and structure changes are listed underneath.
+    </div>
+    <div class="rdiff" id="diffReadable"></div>
+    <div class="struct" id="diffStruct"></div>
+  </div>
+
+  <div id="diffSourceWrap" hidden>
+    <div class="diff-legend">Both versions are normalized and pretty-printed first, so the diff shows real changes, not formatting noise.</div>
+    <pre class="diff" id="diffOut"></pre>
+  </div>
+</section>
+
+<!-- ============ TAB 3: COVER NOTE ============ -->
+<section id="tab-cover" class="tabpanel">
+  <h2 class="sec">Reviewer cover note</h2>
+  <div class="cover-grid">
+    <div class="cover-form">
+      <label class="fld" for="permalink">Article link (permalink)</label>
+      <input type="text" id="permalink" placeholder="Paste the published/permalink URL">
+      <label class="fld" for="editorNotes">Editor notes</label>
+      <input type="text" id="editorNotes" placeholder="Anything the reviewer should know">
+      <div style="margin-top:14px">
+        <button class="ghost" id="refreshCoverBtn">Refresh cover note</button>
+      </div>
+      <p class="hint">The summary is generated from the checks that were run. Update the fields, then refresh.</p>
+    </div>
+    <div class="cover-out">
+      <label class="fld" for="coverNote">Copyable summary</label>
+      <textarea id="coverNote" readonly spellcheck="false"></textarea>
+      <div style="margin-top:8px">
+        <button class="ghost" id="copyCoverBtn">Copy cover note</button>
+        <span class="copy-status" id="copyCoverStatus"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+"use strict";
+
+/* =========================================================================
+   CONFIG  — >>> CUSTOMIZE: replace these with your district's real values
+   ========================================================================= */
+const CONFIG = {
+  bannedTerms: [
+    { old: "PowerSchool Classic",    replacement: "PowerSchool SIS",            note: "Retired system name." },
+    { old: "Lincoln Annex building", replacement: "District Technology Center", note: "Building was renamed/relocated." }
+  ],
+  jargonTerms: [
+    { term: "SDT ticket",      suggestion: 'contact the IT Help Desk', note: "Internal ticket abbreviation." },
+    { term: "agent workspace", suggestion: 'contact the IT Help Desk', note: "Internal staff tool name." }
+  ],
+  internalUrlPatterns: ["intranet.", "sharepoint", ".internal.", "/sys_id", "agentworkspace"],
+  simulatedBrokenLinks: ["example-district.org/old-wifi-guide"],
+  // ServiceNow editor restrictions (lowercase font names for matching)
+  allowedFonts: ["arial", "arial black"],
+  allowedFontSizesPt: [7, 7.5, 8, 10, 12, 14, 18, 24, 36]
+};
+
+/* =========================================================================
+   SAMPLE ARTICLE  — >>> CUSTOMIZE: swap in HTML from a real article later.
+   ========================================================================= */
+const SAMPLE_HTML =
+`<h2>Connecting to District Wi-Fi (Students &amp; Families)</h2>
+<p>This article explains how students and families can connect personal devices to the district's guest Wi-Fi network. Follow the steps below to get online at any campus.</p>
+<h3>Before you begin</h3>
+<p>Make sure you have the following ready:</p>
+<ul>
+  <li>The student's district username and password.</li>
+  <li>A device with Wi-Fi (laptop, tablet, or phone).</li>
+  <li>Your most recent login details from <span style="font-family:'Calibri',sans-serif; font-size:11pt; color:#1f497d;">PowerSchool Classic</span>.</li>
+</ul>
+<h3>Connect to the network</h3>
+<ol>
+  <li>Open your device's Wi-Fi settings.</li>
+  <li>Select the network named <strong>District-Guest</strong> from the list.</li>
+  <li>When prompted, enter your district username and password.</li>
+  <li>Accept the acceptable-use agreement to finish connecting.</li>
+</ol>
+<p class="MsoNormal"><span style="font-family:'Times New Roman',serif; color:#333333;">If you do not see the District-Guest network, move closer to a wireless access point and try again.</span></p>
+<img src="wifi-settings.png" alt="">
+<p><strong>Troubleshooting</strong></p>
+<p>If you are still unable to connect, try the following:</p>
+<ul>
+  <li>Forget the network, then reconnect.</li>
+  <li>Restart your device.</li>
+  <li>Confirm your password by signing in at a school computer.</li>
+  <li>Review the older walkthrough at <a href="https://help.example-district.org/old-wifi-guide">the legacy Wi-Fi guide</a>.</li>
+</ul>
+<h3>Need more help?</h3>
+<p>If these steps do not resolve the issue, please submit an SDT ticket via the agent workspace and a technician will follow up. You can also visit the help desk at the Lincoln Annex building during regular school hours.</p>`;
+
+/* =========================================================================
+   Helpers
+   ========================================================================= */
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function parseBody(html){ return new DOMParser().parseFromString(html, 'text/html').body; }
+function unwrap(el){ const p = el.parentNode; while(el.firstChild) p.insertBefore(el.firstChild, el); p.removeChild(el); }
+function walkText(node, fn){
+  node.childNodes.forEach(c => { if(c.nodeType===3) fn(c); else if(c.nodeType===1) walkText(c, fn); });
+}
+function isFakeHeadingP(p){
+  const kids = [...p.childNodes].filter(n => !(n.nodeType===3 && !n.textContent.trim()));
+  if(kids.length !== 1 || kids[0].nodeType !== 1) return false;
+  if(!/^(b|strong)$/i.test(kids[0].tagName)) return false;
+  const t = p.textContent.trim();
+  return t.length > 0 && t.length < 60;
+}
+function snippetAround(text, term){
+  const i = text.toLowerCase().indexOf(term.toLowerCase());
+  if(i < 0) return escapeHtml(term);
+  const s = Math.max(0, i-40), e = Math.min(text.length, i+term.length+40);
+  return (s>0?'…':'') + escapeHtml(text.slice(s,i)) +
+    '<mark>' + escapeHtml(text.slice(i,i+term.length)) + '</mark>' +
+    escapeHtml(text.slice(i+term.length,e)) + (e<text.length?'…':'');
+}
+function getTitle(html){
+  const h = parseBody(html).querySelector('h1,h2,h3');
+  return h ? h.textContent.trim() : '(untitled)';
+}
+// pull font-family / font-size declarations from a styled element or <font> tag
+function readFontInfo(el){
+  const style = el.getAttribute('style') || '';
+  const isFont = el.tagName.toLowerCase() === 'font';
+  let family = (style.match(/font-family\s*:\s*([^;]+)/i) || [])[1];
+  if(!family && isFont) family = el.getAttribute('face');
+  let size = (style.match(/font-size\s*:\s*([^;]+)/i) || [])[1];
+  const primary = family ? family.split(',')[0].replace(/['"]/g,'').trim() : null;
+  return { primary, size: size ? size.trim() : null };
+}
+
+/* =========================================================================
+   ANALYSIS
+   ========================================================================= */
+function analyze(html, audience){
+  const body = parseBody(html);
+  const text = body.textContent;
+  const findings = [];
+  const checks = [];
+
+  // 1. Banned / outdated terms
+  let termHit = false;
+  CONFIG.bannedTerms.forEach(bt => {
+    const count = (text.match(new RegExp(escapeRe(bt.old),'gi')) || []).length;
+    if(count > 0){
+      termHit = true;
+      findings.push({ severity:'problem', check:'Outdated terms',
+        what:`Retired/outdated term "${bt.old}" found (${count}×).`,
+        where: snippetAround(text, bt.old),
+        action:`Replaced with "${bt.replacement}" in the cleaned version. ${bt.note}`, fix:'auto' });
+    }
+  });
+  checks.push({ name:'Banned / outdated terms', status: termHit ? 'fixed' : 'pass' });
+
+  // 2a. Fake (bold) headings
+  const fakeHeadings = [...body.querySelectorAll('p')].filter(isFakeHeadingP);
+  fakeHeadings.forEach(p => findings.push({ severity:'warning', check:'Heading structure',
+    what:`Bold paragraph used as a heading: "${p.textContent.trim()}".`,
+    where: escapeHtml(p.outerHTML),
+    action:'Converted to a real <h3> heading in the cleaned version.', fix:'auto' }));
+  checks.push({ name:'Real heading tags (no fake headings)', status: fakeHeadings.length ? 'fixed' : 'pass' });
+
+  // 2b. Skipped heading levels
+  const levels = [...body.querySelectorAll('h1,h2,h3,h4,h5,h6')].map(h => +h.tagName[1]);
+  let skipped = false, prev = null;
+  levels.forEach(l => { if(prev !== null && l > prev + 1) skipped = true; prev = l; });
+  const order = levels.map(l => 'H'+l).join(' → ') || '(none)';
+  if(skipped){
+    findings.push({ severity:'warning', check:'Heading levels',
+      what:'Heading levels are skipped (e.g. H2 jumps to H4).', where:'Order: '+order,
+      action:'Review heading nesting (left for the editor).', fix:'flag' });
+    checks.push({ name:'Heading levels not skipped', status:'flagged' });
+  } else {
+    findings.push({ severity:'info', check:'Heading levels',
+      what:'Heading levels are properly nested.', where:'Order: '+order,
+      action:'No change needed.', fix:'pass' });
+    checks.push({ name:'Heading levels not skipped', status:'pass' });
+  }
+
+  // 3. Pasted-from-Word junk
+  const styled = [...body.querySelectorAll('[style]')];
+  const mso    = [...body.querySelectorAll('[class]')].filter(e => /(^|\s)Mso/i.test(e.className));
+  const fonts  = [...body.querySelectorAll('font')];
+  const junk = styled.length || mso.length || fonts.length;
+  if(styled.length) findings.push({ severity:'warning', check:'Pasted-from-Word formatting',
+    what:`${styled.length} element(s) with inline style attributes.`,
+    where: escapeHtml(styled.slice(0,2).map(e=>e.outerHTML).join('\n')),
+    action:'Inline styles stripped in the cleaned version.', fix:'auto' });
+  if(mso.length) findings.push({ severity:'warning', check:'Pasted-from-Word formatting',
+    what:`${mso.length} paragraph(s) with a Microsoft Word class (Mso…).`,
+    where: escapeHtml(mso.slice(0,2).map(e=>e.outerHTML.slice(0,140)).join('\n')),
+    action:'Word classes removed in the cleaned version.', fix:'auto' });
+  if(fonts.length) findings.push({ severity:'warning', check:'Pasted-from-Word formatting',
+    what:`${fonts.length} <font> tag(s).`,
+    where: escapeHtml(fonts.slice(0,2).map(e=>e.outerHTML).join('\n')),
+    action:'<font> tags removed in the cleaned version.', fix:'auto' });
+  checks.push({ name:'No pasted-from-Word formatting', status: junk ? 'fixed' : 'pass' });
+
+  // 4. Fonts & sizes within editor limits
+  const fontEls = [...body.querySelectorAll('[style],font')];
+  const badFonts = new Map();   // displayName -> sample outerHTML
+  const badSizes = new Map();
+  fontEls.forEach(el => {
+    const { primary, size } = readFontInfo(el);
+    if(primary && !CONFIG.allowedFonts.includes(primary.toLowerCase()))
+      if(!badFonts.has(primary)) badFonts.set(primary, el.outerHTML);
+    if(size){
+      const m = size.match(/^([\d.]+)\s*pt$/i);
+      const label = m && CONFIG.allowedFontSizesPt.includes(parseFloat(m[1]))
+        ? null
+        : (m ? size : size + ' (not in pt)');
+      if(label && !badSizes.has(label)) badSizes.set(label, el.outerHTML);
+    }
+  });
+  const fontBad = badFonts.size || badSizes.size;
+  if(badFonts.size) findings.push({ severity:'warning', check:'Fonts & sizes',
+    what:`Font(s) the editor does not allow: ${[...badFonts.keys()].join(', ')}. Only Arial / Arial Black are allowed.`,
+    where: escapeHtml([...badFonts.values()][0]),
+    action:'Removed so the text uses the editor default (Arial).', fix:'auto' });
+  if(badSizes.size) findings.push({ severity:'warning', check:'Fonts & sizes',
+    what:`Font size(s) outside the allowed set (7, 7.5, 8, 10, 12, 14, 18, 24, 36pt): ${[...badSizes.keys()].join(', ')}.`,
+    where: escapeHtml([...badSizes.values()][0]),
+    action:'Removed so the text uses the editor default size.', fix:'auto' });
+  checks.push({ name:'Fonts & sizes within editor limits', status: fontBad ? 'fixed' : 'pass' });
+
+  // 5. Image alt text
+  const imgs = [...body.querySelectorAll('img')];
+  const badImgs = imgs.filter(im => !im.getAttribute('alt') || !im.getAttribute('alt').trim());
+  badImgs.forEach(im => findings.push({ severity:'problem', check:'Image alt text',
+    what:`Image missing alt text: ${im.getAttribute('src') || '(no src)'}.`,
+    where: escapeHtml(im.outerHTML),
+    action:'Add descriptive alt text. Left for the editor — the tool cannot guess the image meaning.', fix:'flag' }));
+  checks.push({ name:'Images have alt text', status: badImgs.length ? 'flagged' : 'pass' });
+
+  // 6. Audience-appropriate language (customer-facing only)
+  if(audience === 'customer'){
+    let audHit = false;
+    CONFIG.jargonTerms.forEach(j => {
+      if(new RegExp(escapeRe(j.term),'i').test(text)){
+        audHit = true;
+        findings.push({ severity:'warning', check:'Audience-appropriate language',
+          what:`Internal-only term in a customer-facing article: "${j.term}".`,
+          where: snippetAround(text, j.term),
+          action:`Suggested public wording: ${j.suggestion}. Left for the editor — rewording is a judgment call.`, fix:'flag' });
+      }
+    });
+    [...body.querySelectorAll('a[href]')].forEach(a => {
+      const href = a.getAttribute('href').toLowerCase();
+      if(CONFIG.internalUrlPatterns.some(p => href.includes(p))){
+        audHit = true;
+        findings.push({ severity:'warning', check:'Audience-appropriate language',
+          what:'Link points to an internal-only address.',
+          where: escapeHtml(a.getAttribute('href')),
+          action:'Replace with a public link or remove for customer-facing articles.', fix:'flag' });
+      }
+    });
+    checks.push({ name:'Audience-appropriate language', status: audHit ? 'flagged' : 'pass' });
+  } else {
+    checks.push({ name:'Audience-appropriate language', status:'pass', note:'(internal article — jargon allowed)' });
+  }
+
+  // 7. Link check (SIMULATED)
+  let broken = false;
+  [...body.querySelectorAll('a[href]')].forEach(a => {
+    const href = a.getAttribute('href');
+    if(CONFIG.simulatedBrokenLinks.some(b => href.includes(b))){
+      broken = true;
+      findings.push({ severity:'problem', check:'Link check (simulated)',
+        what:`Broken link: ${href}`, where: escapeHtml(a.outerHTML),
+        action:'BROKEN (simulated — the real version tests links live). Fix or remove the link.', fix:'flag' });
+    } else {
+      findings.push({ severity:'info', check:'Link check (simulated)',
+        what:`Link OK: ${href}`, where: escapeHtml(href),
+        action:'OK (simulated — no network request was made).', fix:'info' });
+    }
+  });
+  checks.push({ name:'Links valid (simulated)', status: broken ? 'flagged' : 'pass' });
+
+  return { findings, checks };
+}
+
+/* =========================================================================
+   CLEAN  (auto-fixes only)
+   ========================================================================= */
+function clean(html){
+  const body = parseBody(html);
+  walkText(body, tn => {
+    CONFIG.bannedTerms.forEach(bt => {
+      tn.nodeValue = tn.nodeValue.replace(new RegExp(escapeRe(bt.old),'gi'), bt.replacement);
+    });
+  });
+  body.querySelectorAll('font').forEach(unwrap);                 // remove <font>
+  body.querySelectorAll('[style]').forEach(e => e.removeAttribute('style')); // strip styles (incl. bad fonts/sizes)
+  body.querySelectorAll('[class]').forEach(e => {                // drop Mso… classes
+    const kept = e.className.split(/\s+/).filter(c => c && !/^Mso/i.test(c));
+    if(kept.length) e.className = kept.join(' '); else e.removeAttribute('class');
+  });
+  body.querySelectorAll('span').forEach(s => { if(s.attributes.length === 0) unwrap(s); }); // unwrap empty spans
+  body.querySelectorAll('p').forEach(p => {                      // fake heading -> h3
+    if(isFakeHeadingP(p)){
+      const h = document.createElement('h3'); h.textContent = p.textContent.trim(); p.replaceWith(h);
+    }
+  });
+  return body.innerHTML;
+}
+
+/* =========================================================================
+   PRETTY-PRINT + DIFFS
+   ========================================================================= */
+function prettyLines(html){
+  const body = parseBody(html); const out = [];
+  (function walk(node, depth){
+    node.childNodes.forEach(child => {
+      const indent = '  '.repeat(depth);
+      if(child.nodeType === 3){
+        const t = child.textContent.replace(/\s+/g,' ').trim(); if(t) out.push(indent+t);
+      } else if(child.nodeType === 1){
+        const tag = child.tagName.toLowerCase();
+        const attrs = [...child.attributes].map(a => ` ${a.name}="${a.value}"`).join('');
+        const open = `<${tag}${attrs}>`;
+        if(child.childNodes.length === 0){ out.push(indent+open); }
+        else { out.push(indent+open); walk(child, depth+1); out.push(indent+`</${tag}>`); }
+      }
+    });
+  })(body, 0);
+  return out;
+}
+function lcsDiff(a, b){
+  const n=a.length, m=b.length;
+  const dp = Array.from({length:n+1}, () => new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--) for(let j=m-1;j>=0;j--)
+    dp[i][j] = a[i]===b[j] ? dp[i+1][j+1]+1 : Math.max(dp[i+1][j], dp[i][j+1]);
+  const ops=[]; let i=0,j=0;
+  while(i<n && j<m){
+    if(a[i]===b[j]){ ops.push({t:'eq',v:a[i]}); i++; j++; }
+    else if(dp[i+1][j] >= dp[i][j+1]){ ops.push({t:'del',v:a[i]}); i++; }
+    else { ops.push({t:'add',v:b[j]}); j++; }
+  }
+  while(i<n){ ops.push({t:'del',v:a[i]}); i++; }
+  while(j<m){ ops.push({t:'add',v:b[j]}); j++; }
+  return ops;
+}
+function visibleText(html){ return parseBody(html).textContent.replace(/\s+/g,' ').trim(); }
+
+// readable word-level diff over the article's visible text
+function renderReadableDiff(originalHtml, cleanedHtml, autoFixes){
+  const a = visibleText(originalHtml).split(/(\s+)/);
+  const b = visibleText(cleanedHtml).split(/(\s+)/);
+  const ops = lcsDiff(a, b);
+  const changed = ops.some(o => o.t !== 'eq' && o.v.trim());
+  let html = ops.map(o => {
+    const v = escapeHtml(o.v);
+    if(o.t === 'eq') return v;
+    if(!o.v.trim()) return o.t === 'del' ? '' : v; // ignore whitespace-only churn
+    return o.t === 'del' ? `<del>${v}</del>` : `<ins>${v}</ins>`;
+  }).join('');
+  if(!changed) html = '<span class="nochange">No wording changes — only formatting/structure was cleaned (see below).</span>';
+  document.getElementById('diffReadable').innerHTML = html;
+
+  const struct = document.getElementById('diffStruct');
+  if(autoFixes.length){
+    struct.innerHTML = '<h3>Changes the tool made automatically</h3><ul>' +
+      autoFixes.map(f => '<li>' + escapeHtml(f) + '</li>').join('') + '</ul>';
+  } else {
+    struct.innerHTML = '<h3>Changes the tool made automatically</h3><p class="hint">None.</p>';
+  }
+}
+function renderSourceDiff(originalHtml, cleanedHtml){
+  const ops = lcsDiff(prettyLines(originalHtml), prettyLines(cleanedHtml));
+  const cls = { eq:'eq', add:'add', del:'del' };
+  document.getElementById('diffOut').innerHTML =
+    ops.map(o => `<span class="dl ${cls[o.t]}">${escapeHtml(o.v) || ' '}</span>`).join('');
+}
+
+/* =========================================================================
+   RENDERED PREVIEWS (sandboxed iframe, no scripts)
+   ========================================================================= */
+function previewCss(style){
+  const base = "html{font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f2733;line-height:1.55}" +
+    "body{margin:0;padding:10px 14px}img{max-width:100%}h1{font-size:24px}h2{font-size:20px}h3{font-size:16px}" +
+    "a{color:#1f5fb0}";
+  if(style === 'reading'){
+    // neutralize the article's own fonts/colors/sizes for comfortable reading
+    return base +
+      "body *{font-family:Arial,Helvetica,sans-serif !important;color:#1f2733 !important;background:transparent !important}" +
+      "p,li,span,td,div{font-size:14px !important}";
+  }
+  return base; // 'authored' — let inline styles show through, on an Arial base like the editor
+}
+function renderPreview(iframe, html, style){
+  iframe.srcdoc = '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' +
+    previewCss(style) + '</style></head><body>' + html + '</body></html>';
+}
+
+/* =========================================================================
+   COVER NOTE
+   ========================================================================= */
+function generateCoverNote(analysis, audience, html){
+  const c = analysis.checks;
+  const passed  = c.filter(x => x.status === 'pass').length;
+  const fixed   = c.filter(x => x.status === 'fixed').length;
+  const flagged = c.filter(x => x.status === 'flagged').length;
+  const fixes = analysis.findings.filter(f => f.fix === 'auto').map(f => f.what);
+  const flags = analysis.findings.filter(f => f.fix === 'flag').map(f => f.what);
+  const permalink = document.getElementById('permalink').value.trim() || '[not provided]';
+  const notes     = document.getElementById('editorNotes').value.trim() || '[none]';
+  const pad = s => (s+':').padEnd(20);
+
+  const L = [];
+  L.push('ARTICLE REVIEW PACKET');
+  L.push('=====================');
+  L.push(pad('Title') + getTitle(html));
+  L.push(pad('Audience') + (audience === 'customer' ? 'Customer-facing' : 'Internal'));
+  L.push(pad('Article link') + permalink);
+  L.push('');
+  L.push('CHECKS');
+  L.push('  ' + pad('Checks run') + c.length);
+  L.push('  ' + pad('Passed clean') + passed);
+  L.push('  ' + pad('Auto-fixed') + fixed);
+  L.push('  ' + pad('Flagged for review') + flagged);
+  L.push('');
+  L.push('CHANGES MADE (applied in the cleaned version)');
+  (fixes.length ? fixes : ['(none)']).forEach(f => L.push('  - ' + f));
+  L.push('');
+  L.push('FLAGGED FOR REVIEWER (judgment calls, not auto-changed)');
+  (flags.length ? flags : ['(none)']).forEach(f => L.push('  - ' + f));
+  L.push('');
+  L.push('EDITOR NOTES');
+  L.push('  ' + notes);
+  L.push('');
+  L.push('-- generated by KB Helper (DEMO) — verify before publishing --');
+  return L.join('\n');
+}
+
+/* =========================================================================
+   Rendering + wiring
+   ========================================================================= */
+let lastAnalysis = null, lastInput = '', lastCleaned = '', lastAudience = 'customer';
+
+function sevLabel(s){ return s === 'problem' ? 'PROBLEM' : s === 'warning' ? 'WARNING' : 'INFO'; }
+function getAudience(){ return document.querySelector('input[name="aud"]:checked').value; }
+function styleOf(toggleEl){ return toggleEl.querySelector('button.active').dataset.style; }
+
+function renderFindings(findings, animate){
+  const container = document.getElementById('findings');
+  container.innerHTML = '';
+  findings.forEach((f, idx) => {
+    const build = () => {
+      const card = document.createElement('div');
+      card.className = 'finding finding-' + f.severity + (animate ? ' fade-in' : '');
+      card.innerHTML =
+        `<div class="f-head"><span class="badge badge-${f.severity}">${sevLabel(f.severity)}</span>` +
+        `<span class="f-check">${escapeHtml(f.check)}</span></div>` +
+        `<div class="f-what">${escapeHtml(f.what)}</div>` +
+        `<div class="f-where"><div class="f-label">Where</div><pre>${f.where}</pre></div>` +
+        `<div class="f-action"><div class="f-label">What the tool did / suggests</div>${escapeHtml(f.action)}</div>`;
+      container.appendChild(card);
+    };
+    if(animate) setTimeout(build, idx * 110); else build();
+  });
+}
+
+function renderOriginalPreview(){
+  const tog = document.querySelector('.view-toggle[data-target="originalPreview"]');
+  renderPreview(document.getElementById('originalPreview'), document.getElementById('input').value, styleOf(tog));
+}
+function renderCleanedViews(){
+  const tog = document.getElementById('cleanedToggle');
+  const style = styleOf(tog);
+  const iframe = document.getElementById('cleanedPreview');
+  const sourceWrap = document.getElementById('cleanedSourceWrap');
+  if(style === 'source'){
+    iframe.hidden = true; sourceWrap.hidden = false;
+  } else {
+    sourceWrap.hidden = true; iframe.hidden = false;
+    renderPreview(iframe, lastCleaned, style);
+  }
+}
+
+function run(animate){
+  const html = document.getElementById('input').value;
+  const audience = getAudience();
+  lastInput = html; lastAudience = audience;
+  lastAnalysis = analyze(html, audience);
+  lastCleaned = clean(html);
+
+  renderFindings(lastAnalysis.findings, animate);
+  renderOriginalPreview();
+  document.getElementById('cleanedOutput').value = prettyLines(lastCleaned).join('\n');
+  renderCleanedViews();
+
+  const autoFixes = lastAnalysis.findings.filter(f => f.fix === 'auto').map(f => f.what);
+  renderReadableDiff(html, lastCleaned, autoFixes);
+  renderSourceDiff(html, lastCleaned);
+  refreshCover();
+}
+function refreshCover(){
+  if(!lastAnalysis) return;
+  document.getElementById('coverNote').value = generateCoverNote(lastAnalysis, lastAudience, lastInput);
+}
+
+async function copyFrom(textarea, statusEl){
+  statusEl.textContent = '';
+  try {
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(textarea.value);
+      statusEl.style.color = 'var(--green)'; statusEl.textContent = 'Copied to clipboard.'; return;
+    }
+    throw new Error('clipboard API unavailable');
+  } catch(e){
+    // reveal source if hidden, then select for manual copy
+    const wrap = document.getElementById('cleanedSourceWrap');
+    if(textarea.id === 'cleanedOutput' && wrap.hidden){
+      wrap.hidden = false; document.getElementById('cleanedPreview').hidden = true;
+      document.querySelectorAll('#cleanedToggle button').forEach(b => b.classList.toggle('active', b.dataset.style === 'source'));
+    }
+    textarea.focus(); textarea.select();
+    statusEl.style.color = 'var(--amber)'; statusEl.textContent = 'Text selected — press Ctrl+C to copy.';
+  }
+}
+
+// generic view-toggle wiring
+function wireToggle(toggleEl, onChange){
+  toggleEl.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      toggleEl.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+      onChange(btn.dataset.style);
+    });
+  });
+}
+
+// tabs
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.tabpanel').forEach(p => p.classList.toggle('active', p.id === 'tab-'+tab));
+    if(tab === 'cover') refreshCover();
+  });
+});
+
+// preview toggles
+wireToggle(document.querySelector('.view-toggle[data-target="originalPreview"]'), renderOriginalPreview);
+wireToggle(document.getElementById('cleanedToggle'), renderCleanedViews);
+wireToggle(document.getElementById('diffToggle'), style => {
+  document.getElementById('diffReadableWrap').hidden = (style !== 'readable');
+  document.getElementById('diffSourceWrap').hidden = (style !== 'source');
+});
+
+document.getElementById('runBtn').addEventListener('click', () => run(true));
+document.getElementById('input').addEventListener('input', renderOriginalPreview);
+document.getElementById('refreshCoverBtn').addEventListener('click', refreshCover);
+document.getElementById('copyCleanedBtn').addEventListener('click', () =>
+  copyFrom(document.getElementById('cleanedOutput'), document.getElementById('copyCleanedStatus')));
+document.getElementById('copyCoverBtn').addEventListener('click', () =>
+  copyFrom(document.getElementById('coverNote'), document.getElementById('copyCoverStatus')));
+
+// boot
+document.getElementById('input').value = SAMPLE_HTML;
+run(true);
+</script>
+</body>
+</html>
