@@ -20,6 +20,14 @@
   header.app .who{font-size:12.5px;color:var(--muted)}
   .wrap{max-width:1100px;margin:0 auto;padding:0 16px}
   main{max-width:1100px;margin:18px auto;padding:0 16px}
+  main:focus{outline:none}
+
+  /* accessibility affordances */
+  a.skip{position:absolute;left:8px;top:-48px;background:var(--blue);color:#fff;padding:9px 16px;border-radius:0 0 8px 8px;z-index:300;transition:top .12s}
+  a.skip:focus{top:0}
+  :focus-visible{outline:3px solid #0b66c3;outline-offset:2px}
+  .fieldlabel{display:block;margin:0 0 6px;font-size:13px;font-weight:700}
+  .srstatus{font-size:13px;font-weight:700;color:var(--blue);margin:8px 0 0;min-height:1.2em}
 
   /* role toggle */
   .toggle{display:inline-flex;border:1px solid var(--blue);border-radius:999px;overflow:hidden}
@@ -28,17 +36,16 @@
   .toggle button.on.rev{background:var(--green)}
   .toggle.rev button.on{background:var(--green)}
 
-  /* picker overlay */
-  .overlay{position:fixed;inset:0;background:rgba(20,28,38,.55);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
-  .overlay[hidden]{display:none}
-  .card{background:#fff;border-radius:14px;max-width:680px;width:100%;padding:26px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+  /* role picker (inline, not a modal) */
+  .picker-inline{max-width:760px;margin:22px auto;padding:0 16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;max-width:760px;width:100%;padding:26px;box-shadow:0 6px 22px rgba(0,0,0,.08)}
   .card h2{margin:0 0 4px;font-size:20px}
   .card p.lead{margin:0 0 18px;color:var(--muted);font-size:14px}
   .picks{display:flex;gap:14px;flex-wrap:wrap}
   .pick{flex:1;min-width:240px;border:2px solid var(--blue);background:var(--blue-bg);border-radius:12px;padding:20px;text-align:center;cursor:pointer;font:inherit}
   .pick.rev{border-color:var(--green);background:var(--green-bg)}
-  .pick .big{font-size:16px;font-weight:700}
-  .pick .sub{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .pick .big{display:block;font-size:16px;font-weight:700;color:var(--ink)}
+  .pick .sub{display:block;font-size:12.5px;color:var(--muted);margin-top:6px}
   .codehint{font-size:12px;color:var(--muted);margin-top:16px}
 
   section.view{display:none}
@@ -67,7 +74,7 @@
   .ok-status{font-size:12px;color:var(--green);margin-left:10px;font-weight:700}
 
   .panel{border:1px solid var(--line);border-radius:10px;background:#fff;padding:14px;margin-bottom:12px}
-  .panel h4{margin:0 0 8px;font-size:13px}
+  .panel h3{margin:0 0 8px;font-size:13px}
   .row{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:7px 0;border-bottom:1px solid #e6eaef}
   .row:last-child{border-bottom:none}
   .ok{color:var(--green);font-weight:800} .warn{color:var(--amber);font-weight:800}
@@ -97,6 +104,7 @@
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 
 <div class="slim">Early version for team testing. Self-contained page — it reformats and checks article text right in your browser; no server, no accounts, nothing leaves this page. You copy text to &amp; from ServiceNow yourself.</div>
 
@@ -104,36 +112,36 @@
   <div><h1>KB Helper</h1></div>
   <div style="display:flex;align-items:center;gap:12px">
     <span class="who" id="whoLabel"></span>
-    <span class="toggle" id="roleToggle" hidden>
-      <button data-mode="editor" id="tgEdit">&#9998; Editing</button>
-      <button data-mode="reviewer" id="tgRev">&#10003; Reviewing</button>
+    <span class="toggle" id="roleToggle" role="group" aria-label="Switch mode" hidden>
+      <button data-mode="editor" id="tgEdit" aria-pressed="false">&#9998; Editing</button>
+      <button data-mode="reviewer" id="tgRev" aria-pressed="false">&#10003; Reviewing</button>
     </span>
   </div>
 </header>
 
-<!-- ROLE PICKER -->
-<div class="overlay" id="picker" hidden>
+<!-- ROLE PICKER (inline, not a modal) -->
+<section class="picker-inline" id="picker" aria-labelledby="pickerH">
   <div class="card">
-    <h2>Welcome to KB Helper</h2>
+    <h2 id="pickerH">Welcome to KB Helper</h2>
     <p class="lead">Which best describes you? (You'll only be asked once — it remembers next time.)</p>
     <div class="picks">
       <button class="pick" id="pickEditor">
-        <div class="big">&#9998; I update/edit articles</div>
-        <div class="sub">Clean a draft before submitting it in ServiceNow</div>
+        <span class="big">&#9998; I update/edit articles</span>
+        <span class="sub">Clean a draft before submitting it in ServiceNow</span>
       </button>
       <button class="pick rev" id="pickReviewer">
-        <div class="big">&#10003; I review and approve articles</div>
-        <div class="sub">Skim a submitted article and get a fix-list to paste back</div>
+        <span class="big">&#10003; I review and approve articles</span>
+        <span class="sub">Skim a submitted article and get a fix-list to paste back</span>
       </button>
     </div>
     <p class="codehint">Reviewing is for the team lead and asks for a short code. <strong>Prototype code: <code>lead</code></strong></p>
   </div>
-</div>
+</section>
 
-<main>
+<main id="main" tabindex="-1">
   <!-- ================= EDITOR ================= -->
-  <section class="view" id="view-editor">
-    <h2 class="sec">Editor — clean a draft so it passes review the first time</h2>
+  <section class="view" id="view-editor" aria-labelledby="edH">
+    <h2 class="sec" id="edH" tabindex="-1">Editor — clean a draft so it passes review the first time</h2>
     <div class="steps">
       <div class="s"><b>1 — Paste source</b>In ServiceNow open the article's source/HTML view and paste it below</div>
       <div class="s"><b>2 — Run checks</b>Safe issues auto-fixed; judgment calls flagged for you</div>
@@ -146,19 +154,20 @@
           <label><input type="radio" name="edAud" value="customer" checked> Customer-facing</label>
           <label><input type="radio" name="edAud" value="internal"> Internal</label>
         </fieldset>
-        <h4 style="margin:0 0 6px;font-size:13px">Article HTML <span class="sub">(from ServiceNow source view)</span></h4>
+        <label class="fieldlabel" for="edInput">Article HTML <span class="sub">(from ServiceNow source view)</span></label>
         <textarea id="edInput" rows="9" spellcheck="false"></textarea>
         <div style="margin:10px 0"><button class="primary" id="edRun">Run checks</button></div>
+        <p class="srstatus" id="edStatus" role="status" aria-live="polite"></p>
 
         <div class="panel">
-          <h4>Cleaned article — paste this back into ServiceNow</h4>
-          <div class="view-toggle" id="edCleanToggle">
-            <button data-style="reading" class="active">Reading view</button>
-            <button data-style="authored">As authored</button>
-            <button data-style="source">HTML source</button>
+          <h3>Cleaned article — paste this back into ServiceNow</h3>
+          <div class="view-toggle" id="edCleanToggle" role="group" aria-label="Cleaned article view">
+            <button data-style="reading" class="active" aria-pressed="true">Reading view</button>
+            <button data-style="authored" aria-pressed="false">As authored</button>
+            <button data-style="source" aria-pressed="false">HTML source</button>
           </div>
-          <iframe id="edCleanPreview" class="preview" sandbox title="Cleaned preview"></iframe>
-          <div id="edCleanSourceWrap" hidden><textarea id="edCleanSource" rows="10" readonly spellcheck="false"></textarea></div>
+          <iframe id="edCleanPreview" class="preview" sandbox title="Cleaned article preview"></iframe>
+          <div id="edCleanSourceWrap" hidden><textarea id="edCleanSource" rows="10" readonly spellcheck="false" aria-label="Cleaned HTML source"></textarea></div>
           <div style="margin-top:8px"><button class="ghost" id="edCopy">Copy cleaned HTML</button><span class="ok-status" id="edCopyStatus"></span></div>
           <details class="diff">
             <summary>View what changed</summary>
@@ -169,11 +178,11 @@
       </div>
       <div class="col">
         <div class="panel">
-          <h4>Auto-fixed for you (safe changes)</h4>
+          <h3>Auto-fixed for you (safe changes)</h3>
           <div id="edAuto"></div>
         </div>
         <div class="panel">
-          <h4>Needs your call before submitting</h4>
+          <h3>Needs your call before submitting</h3>
           <div id="edFlags"></div>
         </div>
       </div>
@@ -181,8 +190,8 @@
   </section>
 
   <!-- ================= REVIEWER ================= -->
-  <section class="view" id="view-reviewer">
-    <h2 class="sec">Reviewer — paste, skim, copy a fix-list (~2 min)</h2>
+  <section class="view" id="view-reviewer" aria-labelledby="rvH">
+    <h2 class="sec" id="rvH" tabindex="-1">Reviewer — paste, skim, copy a fix-list (~2 min)</h2>
     <div class="steps">
       <div class="s"><b>1 — Paste</b>Select-all the article in ServiceNow and paste it below (no source view needed)</div>
       <div class="s"><b>2 — Skim &amp; tick</b>Tool pre-finds mechanical issues; you add content notes</div>
@@ -196,22 +205,23 @@
     <div class="cols">
       <div class="col">
         <div class="panel">
-          <h4>Article, as submitted <span class="sub">(paste here — it reads normally)</span></h4>
-          <div class="editable" id="rvInput" contenteditable="true"></div>
+          <h3 id="rvInputH">Article, as submitted <span class="sub">(paste here — it reads normally)</span></h3>
+          <div class="editable" id="rvInput" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="rvInputH"></div>
           <div style="margin-top:8px"><button class="primary" id="rvRun">Check article</button></div>
+          <p class="srstatus" id="rvStatus" role="status" aria-live="polite"></p>
         </div>
       </div>
       <div class="col">
         <div class="panel">
-          <h4>What the tool caught — untick anything you disagree with</h4>
+          <h3>What the tool caught — untick anything you disagree with</h3>
           <div id="rvFindings"></div>
         </div>
         <div class="panel">
-          <h4>Your notes — the part only you can judge</h4>
-          <textarea id="rvNotes" rows="3" placeholder="e.g., Step 3 is out of date — we moved to the new captive portal in May."></textarea>
+          <h3 id="rvNotesH">Your notes — the part only you can judge</h3>
+          <textarea id="rvNotes" rows="3" aria-labelledby="rvNotesH" placeholder="e.g., Step 3 is out of date — we moved to the new captive portal in May."></textarea>
         </div>
         <div class="panel">
-          <h4>Fix-list to paste into the ServiceNow rejection</h4>
+          <h3>Fix-list to paste into the ServiceNow rejection</h3>
           <div class="fixlist" id="rvFixList"></div>
           <div style="margin-top:8px"><button class="ghost" id="rvCopy">Copy fix-list</button><span class="ok-status" id="rvCopyStatus"></span></div>
         </div>
@@ -230,17 +240,10 @@
 "use strict";
 const REVIEWER_CODE = "lead";
 
-/* ---------- CONFIG (district-editable lists) ---------- */
+/* ---------- CONFIG (universal settings — no org vocabulary to maintain) ---------- */
 const CONFIG = {
-  bannedTerms: [
-    { old:"PowerSchool Classic", replacement:"PowerSchool SIS", note:"Retired system name." },
-    { old:"Lincoln Annex building", replacement:"District Technology Center", note:"Building was renamed/relocated." }
-  ],
-  jargonTerms: [
-    { term:"SDT ticket", suggestion:"contact the IT Help Desk", note:"Internal ticket abbreviation." },
-    { term:"agent workspace", suggestion:"contact the IT Help Desk", note:"Internal staff tool name." }
-  ],
-  internalUrlPatterns:["intranet.","sharepoint",".internal.","/sys_id","agentworkspace"],
+  internalUrlPatterns:["intranet.","sharepoint",".internal.",".local/","/sys_id"],
+  nonDescriptiveLinkText:["click here","click","here","read more","more","this","this page","link","learn more","go"],
   allowedFonts:["arial","arial black"],
   allowedFontSizesPt:[7,7.5,8,10,12,14,18,24,36]
 };
@@ -251,7 +254,7 @@ const SAMPLE_HTML =
 <h3>Before you begin</h3>
 <ul>
   <li>The student's district username and password.</li>
-  <li>Your most recent login details from <span style="font-family:'Calibri',sans-serif; font-size:11pt; color:#1f497d;">PowerSchool Classic</span>.</li>
+  <li>Your most recent login details from <span style="font-family:'Calibri',sans-serif; font-size:11pt; color:#1f497d;">the district portal</span>.</li>
 </ul>
 <h3>Connect to the network</h3>
 <ol>
@@ -263,17 +266,15 @@ const SAMPLE_HTML =
 <p><strong>Troubleshooting</strong></p>
 <ul>
   <li>Forget the network, then reconnect.</li>
-  <li>Review the older walkthrough at <a href="https://help.example-district.org/old-wifi-guide">the legacy Wi-Fi guide</a>.</li>
+  <li>For the older walkthrough, <a href="https://help.example-district.org/old-wifi-guide">click here</a>.</li>
 </ul>
 <h3>Need more help?</h3>
-<p>If these steps do not help, submit an SDT ticket via the agent workspace. You can also visit the help desk at the Lincoln Annex building.</p>`;
+<p>If these steps do not help, contact the IT Help Desk for assistance.</p>`;
 
 /* ---------- helpers ---------- */
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function escapeRe(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
 function parseBody(html){return new DOMParser().parseFromString(html,'text/html').body;}
 function unwrap(el){const p=el.parentNode;while(el.firstChild)p.insertBefore(el.firstChild,el);p.removeChild(el);}
-function walkText(node,fn){node.childNodes.forEach(c=>{if(c.nodeType===3)fn(c);else if(c.nodeType===1)walkText(c,fn);});}
 function isFakeHeadingP(p){
   const kids=[...p.childNodes].filter(n=>!(n.nodeType===3&&!n.textContent.trim()));
   if(kids.length!==1||kids[0].nodeType!==1)return false;
@@ -291,14 +292,7 @@ function readFontInfo(el){
 
 /* ---------- analysis (each finding carries a `tip` = imperative fix line) ---------- */
 function analyze(html,audience){
-  const body=parseBody(html);const text=body.textContent;const findings=[];
-
-  CONFIG.bannedTerms.forEach(bt=>{
-    const count=(text.match(new RegExp(escapeRe(bt.old),'gi'))||[]).length;
-    if(count>0)findings.push({sev:'problem',check:'Outdated term',
-      action:`Replaced "${bt.old}" with "${bt.replacement}". ${bt.note}`,
-      tip:`Replace "${bt.old}" with "${bt.replacement}".`,fix:'auto'});
-  });
+  const body=parseBody(html);const findings=[];
 
   [...body.querySelectorAll('p')].filter(isFakeHeadingP).forEach(p=>{
     const t=p.textContent.trim();
@@ -312,6 +306,11 @@ function analyze(html,audience){
   if(skipped)findings.push({sev:'warning',check:'Heading levels',
     action:'Heading levels skip a step — review nesting.',
     tip:'Fix heading nesting so levels do not skip a level.',fix:'flag'});
+
+  if([...body.querySelectorAll('h1,h2,h3,h4,h5,h6')].some(h=>!h.textContent.trim()))
+    findings.push({sev:'warning',check:'Empty heading',
+      action:'Found a heading with no text.',
+      tip:'Remove the empty heading or give it text — screen readers announce it as a blank heading.',fix:'flag'});
 
   const styled=[...body.querySelectorAll('[style]')];
   const mso=[...body.querySelectorAll('[class]')].filter(e=>/(^|\s)Mso/i.test(e.className));
@@ -338,11 +337,18 @@ function analyze(html,audience){
       tip:`Add descriptive alt text to the image (${im.getAttribute('src')||'image'}).`,fix:'flag'});
   });
 
+  [...body.querySelectorAll('a[href]')].forEach(a=>{
+    const shown=(a.textContent||'').trim();
+    const norm=shown.toLowerCase().replace(/[.\s]+$/,'');
+    const href=(a.getAttribute('href')||'');
+    const bare=norm===href.toLowerCase()||/^https?:\/\//.test(norm)||/^www\./.test(norm);
+    if(!norm||CONFIG.nonDescriptiveLinkText.includes(norm)||bare)
+      findings.push({sev:'warning',check:'Link text',
+        action:`Link text "${shown||'(empty)'}" isn't descriptive — screen-reader users hear links out of context.`,
+        tip:`Rewrite the link text "${shown||'(empty)'}" to describe where it goes (avoid "click here" and bare URLs).`,fix:'flag'});
+  });
+
   if(audience==='customer'){
-    CONFIG.jargonTerms.forEach(j=>{if(new RegExp(escapeRe(j.term),'i').test(text))
-      findings.push({sev:'warning',check:'Internal jargon',
-        action:`"${j.term}" is internal-only — reword for the public (e.g., ${j.suggestion}).`,
-        tip:`Reword internal term "${j.term}" for the public (e.g., ${j.suggestion}).`,fix:'flag'});});
     [...body.querySelectorAll('a[href]')].forEach(a=>{const href=a.getAttribute('href').toLowerCase();
       if(CONFIG.internalUrlPatterns.some(p=>href.includes(p)))
         findings.push({sev:'warning',check:'Internal link',
@@ -361,7 +367,6 @@ function analyze(html,audience){
 /* ---------- clean (auto-fixes) ---------- */
 function clean(html){
   const body=parseBody(html);
-  walkText(body,tn=>{CONFIG.bannedTerms.forEach(bt=>{tn.nodeValue=tn.nodeValue.replace(new RegExp(escapeRe(bt.old),'gi'),bt.replacement);});});
   body.querySelectorAll('font').forEach(unwrap);
   body.querySelectorAll('[style]').forEach(e=>e.removeAttribute('style'));
   body.querySelectorAll('[class]').forEach(e=>{const k=e.className.split(/\s+/).filter(c=>c&&!/^Mso/i.test(c));if(k.length)e.className=k.join(' ');else e.removeAttribute('class');});
@@ -388,10 +393,10 @@ function visibleText(html){return parseBody(html).textContent.replace(/\s+/g,' '
 /* ---------- previews ---------- */
 function previewCss(style){
   const base="html{font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1b2430;line-height:1.55}body{margin:0;padding:10px 14px}img{max-width:100%}h2{font-size:20px}h3{font-size:16px}a{color:#16467f}";
-  if(style==='reading')return base+"body *{font-family:Arial,Helvetica,sans-serif !important;color:#1b2430 !important;background:transparent !important}p,li,span,td,div{font-size:14px !important}";
+  if(style==='reading')return base+"body{max-width:70ch}body *{font-family:Arial,Helvetica,sans-serif !important;color:#1b2430 !important;background:transparent !important}p,li,span,td,div{font-size:15px !important}a{color:#0b4ea2 !important;text-decoration:underline !important}";
   return base;
 }
-function renderPreview(iframe,html,style){iframe.srcdoc='<!DOCTYPE html><html><head><meta charset="utf-8"><style>'+previewCss(style)+'</style></head><body>'+html+'</body></html>';}
+function renderPreview(iframe,html,style){iframe.srcdoc='<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><style>'+previewCss(style)+'</style></head><body>'+html+'</body></html>';}
 
 /* ===================== EDITOR ===================== */
 let edCleaned='';
@@ -410,6 +415,8 @@ function edRun(){
   document.getElementById('edFlags').innerHTML = flags.length
     ? flags.map(f=>rowHtml('⚠','warn',f.action)).join('')
     : '<div class="empty">Nothing to flag — looks ready to submit.</div>';
+  document.getElementById('edStatus').textContent =
+    `Checks complete: ${auto.length} auto-fixed, ${flags.length} need your attention.`;
 
   document.getElementById('edCleanSource').value=prettyLines(edCleaned).join('\n');
   edRenderClean();
@@ -440,6 +447,9 @@ function rvRun(){
     ? rvFindings.map((f,i)=>`<label class="chk"><input type="checkbox" data-i="${i}" checked><span><strong>${escapeHtml(f.check)}:</strong> ${escapeHtml(f.tip)}</span></label>`).join('')
     : '<div class="empty">Nothing flagged — looks clean. Approve in ServiceNow as usual.</div>';
   box.querySelectorAll('input').forEach(cb=>cb.addEventListener('change',rvBuild));
+  document.getElementById('rvStatus').textContent = rvFindings.length
+    ? `Checks complete: ${rvFindings.length} item(s) found. Untick any you disagree with, add notes, then copy the fix-list.`
+    : 'Checks complete: nothing flagged — looks clean.';
   rvBuild();
 }
 function rvBuild(){
@@ -469,7 +479,9 @@ function setMode(mode){
   const tg=document.getElementById('roleToggle');
   if(unlocked()){tg.hidden=false;tg.classList.toggle('rev',mode==='reviewer');
     document.getElementById('tgEdit').classList.toggle('on',mode==='editor');
-    document.getElementById('tgRev').classList.toggle('on',mode==='reviewer');}
+    document.getElementById('tgRev').classList.toggle('on',mode==='reviewer');
+    document.getElementById('tgEdit').setAttribute('aria-pressed',mode==='editor'?'true':'false');
+    document.getElementById('tgRev').setAttribute('aria-pressed',mode==='reviewer'?'true':'false');}
   else tg.hidden=true;
   lsSet('kbh.mode',mode);
   if(mode==='editor')edRun(); else rvRun();
@@ -483,7 +495,7 @@ function tryUnlock(){
 
 /* ---------- wiring ---------- */
 document.querySelectorAll('#edCleanToggle button').forEach(b=>b.addEventListener('click',()=>{
-  document.querySelectorAll('#edCleanToggle button').forEach(x=>x.classList.toggle('active',x===b));edRenderClean();}));
+  document.querySelectorAll('#edCleanToggle button').forEach(x=>{const on=x===b;x.classList.toggle('active',on);x.setAttribute('aria-pressed',on?'true':'false');});edRenderClean();}));
 document.getElementById('edRun').addEventListener('click',edRun);
 document.getElementById('edCopy').addEventListener('click',()=>copyText(document.getElementById('edCleanSource').value,document.getElementById('edCopyStatus')));
 document.querySelectorAll('input[name="edAud"]').forEach(r=>r.addEventListener('change',edRun));
@@ -498,8 +510,10 @@ document.getElementById('tgRev').addEventListener('click',()=>setMode('reviewer'
 document.getElementById('leadLink').addEventListener('click',()=>{if(unlocked()||tryUnlock())setMode('reviewer');});
 document.getElementById('resetLink').addEventListener('click',()=>{try{localStorage.removeItem('kbh.mode');localStorage.removeItem('kbh.unlocked');}catch(e){}location.reload();});
 
-document.getElementById('pickEditor').addEventListener('click',()=>{document.getElementById('picker').hidden=true;setMode('editor');});
-document.getElementById('pickReviewer').addEventListener('click',()=>{if(tryUnlock()){document.getElementById('picker').hidden=true;setMode('reviewer');}});
+function choose(mode){document.getElementById('picker').hidden=true;setMode(mode);
+  const h=document.getElementById(mode==='editor'?'edH':'rvH');if(h)h.focus();}
+document.getElementById('pickEditor').addEventListener('click',()=>choose('editor'));
+document.getElementById('pickReviewer').addEventListener('click',()=>{if(unlocked()||tryUnlock())choose('reviewer');});
 
 /* ---------- boot ---------- */
 document.getElementById('edInput').value=SAMPLE_HTML;
