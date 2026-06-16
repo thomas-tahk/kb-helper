@@ -30,6 +30,7 @@
 
   /* picker overlay */
   .overlay{position:fixed;inset:0;background:rgba(20,28,38,.55);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+  .overlay[hidden]{display:none}
   .card{background:#fff;border-radius:14px;max-width:680px;width:100%;padding:26px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
   .card h2{margin:0 0 4px;font-size:20px}
   .card p.lead{margin:0 0 18px;color:var(--muted);font-size:14px}
@@ -97,7 +98,7 @@
 </head>
 <body>
 
-<div class="slim">Prototype — runs entirely in your browser. Nothing is sent anywhere; you still copy/paste to &amp; from ServiceNow.</div>
+<div class="slim">Early version for team testing. Self-contained page — it reformats and checks article text right in your browser; no server, no accounts, nothing leaves this page. You copy text to &amp; from ServiceNow yourself.</div>
 
 <header class="app">
   <div><h1>KB Helper</h1></div>
