@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KB Helper — prototype</title>
+<style>
+  :root{
+    --ink:#1b2430; --muted:#44505e; --line:#c7d0db; --bg:#eef1f5; --panel:#fff;
+    --blue:#16467f; --blue-d:#0f3460; --blue-bg:#e8f1fc;
+    --green:#176c36; --green-bg:#e7f5ec; --red:#a51f17; --red-bg:#fdeceb;
+    --amber:#7a4e00; --amber-bg:#fff3da;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5;font-size:15px}
+  .slim{background:#28333f;color:#eaf0f6;text-align:center;padding:6px 12px;font-size:12.5px}
+  header.app{background:var(--panel);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  header.app h1{margin:0;font-size:19px}
+  header.app .who{font-size:12.5px;color:var(--muted)}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+  main{max-width:1100px;margin:18px auto;padding:0 16px}
+
+  /* role toggle */
+  .toggle{display:inline-flex;border:1px solid var(--blue);border-radius:999px;overflow:hidden}
+  .toggle button{background:#fff;border:none;padding:7px 16px;font-size:13px;font-weight:700;color:var(--blue);cursor:pointer}
+  .toggle button.on{background:var(--blue);color:#fff}
+  .toggle button.on.rev{background:var(--green)}
+  .toggle.rev button.on{background:var(--green)}
+
+  /* picker overlay */
+  .overlay{position:fixed;inset:0;background:rgba(20,28,38,.55);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+  .card{background:#fff;border-radius:14px;max-width:680px;width:100%;padding:26px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+  .card h2{margin:0 0 4px;font-size:20px}
+  .card p.lead{margin:0 0 18px;color:var(--muted);font-size:14px}
+  .picks{display:flex;gap:14px;flex-wrap:wrap}
+  .pick{flex:1;min-width:240px;border:2px solid var(--blue);background:var(--blue-bg);border-radius:12px;padding:20px;text-align:center;cursor:pointer;font:inherit}
+  .pick.rev{border-color:var(--green);background:var(--green-bg)}
+  .pick .big{font-size:16px;font-weight:700}
+  .pick .sub{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .codehint{font-size:12px;color:var(--muted);margin-top:16px}
+
+  section.view{display:none}
+  section.view.show{display:block}
+  h2.sec{font-size:16px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:12.5px}
+  .steps{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}
+  .steps .s{flex:1;min-width:150px;background:var(--blue-bg);border:1px solid #cfe0f3;border-radius:8px;padding:8px 10px;font-size:12px}
+  .steps .s b{display:block;color:var(--blue);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  .cols{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+  .col{flex:1;min-width:300px}
+
+  fieldset.aud{border:1px solid var(--line);border-radius:6px;padding:6px 12px;margin:0 0 12px}
+  fieldset.aud legend{font-weight:700;font-size:12px;color:var(--muted);padding:0 4px}
+  fieldset.aud label{margin-right:16px;font-size:14px;cursor:pointer}
+
+  textarea,.editable{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px}
+  textarea{font-family:ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+  .editable{background:#fff;min-height:240px;overflow:auto;line-height:1.55}
+  .editable h2{font-size:19px;margin:.4em 0 .2em} .editable h3{font-size:16px;margin:.5em 0 .2em}
+  .editable p,.editable li{font-size:14px;color:var(--ink)}
+
+  button.primary{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer}
+  button.primary:hover{background:var(--blue-d)}
+  button.ghost{background:#fff;color:var(--blue);border:1px solid var(--blue);border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer}
+  .ok-status{font-size:12px;color:var(--green);margin-left:10px;font-weight:700}
+
+  .panel{border:1px solid var(--line);border-radius:10px;background:#fff;padding:14px;margin-bottom:12px}
+  .panel h4{margin:0 0 8px;font-size:13px}
+  .row{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:7px 0;border-bottom:1px solid #e6eaef}
+  .row:last-child{border-bottom:none}
+  .ok{color:var(--green);font-weight:800} .warn{color:var(--amber);font-weight:800}
+  .empty{color:var(--muted);font-size:13px;font-style:italic}
+
+  .chk{display:flex;gap:9px;align-items:flex-start;font-size:13px;padding:7px 0;border-bottom:1px solid #e6eaef}
+  .chk:last-child{border-bottom:none}
+  .chk input{margin-top:3px;width:16px;height:16px}
+  .fixlist{width:100%;min-height:150px;background:#f4f7fb;border:1px dashed #9fb0c2;border-radius:8px;padding:10px;font-size:13px;white-space:pre-wrap;color:#1b2430;font-family:ui-monospace,Menlo,Consolas,monospace}
+
+  .view-toggle{display:inline-flex;margin:0 0 8px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .view-toggle button{background:#fff;border:none;border-right:1px solid var(--line);padding:6px 12px;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer}
+  .view-toggle button:last-child{border-right:none}
+  .view-toggle button.active{background:var(--blue);color:#fff}
+  iframe.preview{width:100%;height:300px;border:1px solid var(--line);border-radius:6px;background:#fff;display:block}
+
+  details.diff{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:#fbfcfe}
+  details.diff>summary{cursor:pointer;padding:9px 12px;font-weight:700;font-size:13px;color:var(--blue)}
+  .rdiff{padding:12px 14px;font-size:14px;line-height:1.7}
+  .rdiff del{background:var(--red-bg);color:var(--red);text-decoration:line-through;padding:0 2px;border-radius:3px}
+  .rdiff ins{background:var(--green-bg);color:var(--green);text-decoration:none;padding:0 2px;border-radius:3px}
+  .struct h3{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:12px 14px 4px}
+  .struct ul{margin:0 0 12px;padding-left:34px} .struct li{font-size:13px;margin:4px 0}
+
+  footer{max-width:1100px;margin:24px auto 40px;padding:0 16px;font-size:12.5px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap}
+  footer a{color:var(--blue);cursor:pointer;text-decoration:underline}
+</style>
+</head>
+<body>
+
+<div class="slim">Prototype — runs entirely in your browser. Nothing is sent anywhere; you still copy/paste to &amp; from ServiceNow.</div>
+
+<header class="app">
+  <div><h1>KB Helper</h1></div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <span class="who" id="whoLabel"></span>
+    <span class="toggle" id="roleToggle" hidden>
+      <button data-mode="editor" id="tgEdit">&#9998; Editing</button>
+      <button data-mode="reviewer" id="tgRev">&#10003; Reviewing</button>
+    </span>
+  </div>
+</header>
+
+<!-- ROLE PICKER -->
+<div class="overlay" id="picker" hidden>
+  <div class="card">
+    <h2>Welcome to KB Helper</h2>
+    <p class="lead">Which best describes you? (You'll only be asked once — it remembers next time.)</p>
+    <div class="picks">
+      <button class="pick" id="pickEditor">
+        <div class="big">&#9998; I update/edit articles</div>
+        <div class="sub">Clean a draft before submitting it in ServiceNow</div>
+      </button>
+      <button class="pick rev" id="pickReviewer">
+        <div class="big">&#10003; I review and approve articles</div>
+        <div class="sub">Skim a submitted article and get a fix-list to paste back</div>
+      </button>
+    </div>
+    <p class="codehint">Reviewing is for the team lead and asks for a short code. <strong>Prototype code: <code>lead</code></strong></p>
+  </div>
+</div>
+
+<main>
+  <!-- ================= EDITOR ================= -->
+  <section class="view" id="view-editor">
+    <h2 class="sec">Editor — clean a draft so it passes review the first time</h2>
+    <div class="steps">
+      <div class="s"><b>1 — Paste source</b>In ServiceNow open the article's source/HTML view and paste it below</div>
+      <div class="s"><b>2 — Run checks</b>Safe issues auto-fixed; judgment calls flagged for you</div>
+      <div class="s"><b>3 — Copy back</b>Paste the cleaned HTML into ServiceNow, then submit</div>
+    </div>
+    <div class="cols">
+      <div class="col">
+        <fieldset class="aud">
+          <legend>Audience</legend>
+          <label><input type="radio" name="edAud" value="customer" checked> Customer-facing</label>
+          <label><input type="radio" name="edAud" value="internal"> Internal</label>
+        </fieldset>
+        <h4 style="margin:0 0 6px;font-size:13px">Article HTML <span class="sub">(from ServiceNow source view)</span></h4>
+        <textarea id="edInput" rows="9" spellcheck="false"></textarea>
+        <div style="margin:10px 0"><button class="primary" id="edRun">Run checks</button></div>
+
+        <div class="panel">
+          <h4>Cleaned article — paste this back into ServiceNow</h4>
+          <div class="view-toggle" id="edCleanToggle">
+            <button data-style="reading" class="active">Reading view</button>
+            <button data-style="authored">As authored</button>
+            <button data-style="source">HTML source</button>
+          </div>
+          <iframe id="edCleanPreview" class="preview" sandbox title="Cleaned preview"></iframe>
+          <div id="edCleanSourceWrap" hidden><textarea id="edCleanSource" rows="10" readonly spellcheck="false"></textarea></div>
+          <div style="margin-top:8px"><button class="ghost" id="edCopy">Copy cleaned HTML</button><span class="ok-status" id="edCopyStatus"></span></div>
+          <details class="diff">
+            <summary>View what changed</summary>
+            <div class="rdiff" id="edDiff"></div>
+            <div class="struct" id="edStruct"></div>
+          </details>
+        </div>
+      </div>
+      <div class="col">
+        <div class="panel">
+          <h4>Auto-fixed for you (safe changes)</h4>
+          <div id="edAuto"></div>
+        </div>
+        <div class="panel">
+          <h4>Needs your call before submitting</h4>
+          <div id="edFlags"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= REVIEWER ================= -->
+  <section class="view" id="view-reviewer">
+    <h2 class="sec">Reviewer — paste, skim, copy a fix-list (~2 min)</h2>
+    <div class="steps">
+      <div class="s"><b>1 — Paste</b>Select-all the article in ServiceNow and paste it below (no source view needed)</div>
+      <div class="s"><b>2 — Skim &amp; tick</b>Tool pre-finds mechanical issues; you add content notes</div>
+      <div class="s"><b>3 — Copy</b>Copy the fix-list into the ServiceNow rejection</div>
+    </div>
+    <fieldset class="aud">
+      <legend>Audience</legend>
+      <label><input type="radio" name="rvAud" value="customer" checked> Customer-facing</label>
+      <label><input type="radio" name="rvAud" value="internal"> Internal</label>
+    </fieldset>
+    <div class="cols">
+      <div class="col">
+        <div class="panel">
+          <h4>Article, as submitted <span class="sub">(paste here — it reads normally)</span></h4>
+          <div class="editable" id="rvInput" contenteditable="true"></div>
+          <div style="margin-top:8px"><button class="primary" id="rvRun">Check article</button></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="panel">
+          <h4>What the tool caught — untick anything you disagree with</h4>
+          <div id="rvFindings"></div>
+        </div>
+        <div class="panel">
+          <h4>Your notes — the part only you can judge</h4>
+          <textarea id="rvNotes" rows="3" placeholder="e.g., Step 3 is out of date — we moved to the new captive portal in May."></textarea>
+        </div>
+        <div class="panel">
+          <h4>Fix-list to paste into the ServiceNow rejection</h4>
+          <div class="fixlist" id="rvFixList"></div>
+          <div style="margin-top:8px"><button class="ghost" id="rvCopy">Copy fix-list</button><span class="ok-status" id="rvCopyStatus"></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <a id="leadLink">I'm the team lead</a>
+  <a id="resetLink">Reset prototype (show role picker)</a>
+  <span>Iteration-zero prototype for review — not the finished tool.</span>
+</footer>
+
+<script>
+"use strict";
+const REVIEWER_CODE = "lead";
+
+/* ---------- CONFIG (district-editable lists) ---------- */
+const CONFIG = {
+  bannedTerms: [
+    { old:"PowerSchool Classic", replacement:"PowerSchool SIS", note:"Retired system name." },
+    { old:"Lincoln Annex building", replacement:"District Technology Center", note:"Building was renamed/relocated." }
+  ],
+  jargonTerms: [
+    { term:"SDT ticket", suggestion:"contact the IT Help Desk", note:"Internal ticket abbreviation." },
+    { term:"agent workspace", suggestion:"contact the IT Help Desk", note:"Internal staff tool name." }
+  ],
+  internalUrlPatterns:["intranet.","sharepoint",".internal.","/sys_id","agentworkspace"],
+  allowedFonts:["arial","arial black"],
+  allowedFontSizesPt:[7,7.5,8,10,12,14,18,24,36]
+};
+
+const SAMPLE_HTML =
+`<h2>Connecting to District Wi-Fi (Students &amp; Families)</h2>
+<p>This article explains how students and families can connect personal devices to the district's guest Wi-Fi network.</p>
+<h3>Before you begin</h3>
+<ul>
+  <li>The student's district username and password.</li>
+  <li>Your most recent login details from <span style="font-family:'Calibri',sans-serif; font-size:11pt; color:#1f497d;">PowerSchool Classic</span>.</li>
+</ul>
+<h3>Connect to the network</h3>
+<ol>
+  <li>Open your device's Wi-Fi settings and select <strong>District-Guest</strong>.</li>
+  <li>When prompted, enter your district username and password.</li>
+</ol>
+<p class="MsoNormal"><span style="font-family:'Times New Roman',serif; color:#333333;">If you do not see the network, move closer to an access point and try again.</span></p>
+<img src="wifi-settings.png" alt="">
+<p><strong>Troubleshooting</strong></p>
+<ul>
+  <li>Forget the network, then reconnect.</li>
+  <li>Review the older walkthrough at <a href="https://help.example-district.org/old-wifi-guide">the legacy Wi-Fi guide</a>.</li>
+</ul>
+<h3>Need more help?</h3>
+<p>If these steps do not help, submit an SDT ticket via the agent workspace. You can also visit the help desk at the Lincoln Annex building.</p>`;
+
+/* ---------- helpers ---------- */
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function escapeRe(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+function parseBody(html){return new DOMParser().parseFromString(html,'text/html').body;}
+function unwrap(el){const p=el.parentNode;while(el.firstChild)p.insertBefore(el.firstChild,el);p.removeChild(el);}
+function walkText(node,fn){node.childNodes.forEach(c=>{if(c.nodeType===3)fn(c);else if(c.nodeType===1)walkText(c,fn);});}
+function isFakeHeadingP(p){
+  const kids=[...p.childNodes].filter(n=>!(n.nodeType===3&&!n.textContent.trim()));
+  if(kids.length!==1||kids[0].nodeType!==1)return false;
+  if(!/^(b|strong)$/i.test(kids[0].tagName))return false;
+  const t=p.textContent.trim();return t.length>0&&t.length<60;
+}
+function getTitle(html){const h=parseBody(html).querySelector('h1,h2,h3');return h?h.textContent.trim():'(untitled)';}
+function readFontInfo(el){
+  const style=el.getAttribute('style')||'';const isFont=el.tagName.toLowerCase()==='font';
+  let family=(style.match(/font-family\s*:\s*([^;]+)/i)||[])[1];if(!family&&isFont)family=el.getAttribute('face');
+  let size=(style.match(/font-size\s*:\s*([^;]+)/i)||[])[1];
+  const primary=family?family.split(',')[0].replace(/['"]/g,'').trim():null;
+  return{primary,size:size?size.trim():null};
+}
+
+/* ---------- analysis (each finding carries a `tip` = imperative fix line) ---------- */
+function analyze(html,audience){
+  const body=parseBody(html);const text=body.textContent;const findings=[];
+
+  CONFIG.bannedTerms.forEach(bt=>{
+    const count=(text.match(new RegExp(escapeRe(bt.old),'gi'))||[]).length;
+    if(count>0)findings.push({sev:'problem',check:'Outdated term',
+      action:`Replaced "${bt.old}" with "${bt.replacement}". ${bt.note}`,
+      tip:`Replace "${bt.old}" with "${bt.replacement}".`,fix:'auto'});
+  });
+
+  [...body.querySelectorAll('p')].filter(isFakeHeadingP).forEach(p=>{
+    const t=p.textContent.trim();
+    findings.push({sev:'warning',check:'Fake heading',
+      action:`Converted bold line "${t}" into a real heading.`,
+      tip:`Make "${t}" a real heading instead of bold text.`,fix:'auto'});
+  });
+
+  const levels=[...body.querySelectorAll('h1,h2,h3,h4,h5,h6')].map(h=>+h.tagName[1]);
+  let skipped=false,prev=null;levels.forEach(l=>{if(prev!==null&&l>prev+1)skipped=true;prev=l;});
+  if(skipped)findings.push({sev:'warning',check:'Heading levels',
+    action:'Heading levels skip a step — review nesting.',
+    tip:'Fix heading nesting so levels do not skip a level.',fix:'flag'});
+
+  const styled=[...body.querySelectorAll('[style]')];
+  const mso=[...body.querySelectorAll('[class]')].filter(e=>/(^|\s)Mso/i.test(e.className));
+  const fonts=[...body.querySelectorAll('font')];
+  if(styled.length||mso.length||fonts.length)findings.push({sev:'warning',check:'Pasted-from-Word formatting',
+    action:`Removed pasted-in formatting (${styled.length} inline style(s), ${mso.length} Word class(es), ${fonts.length} font tag(s)).`,
+    tip:'Remove pasted-in formatting (inline styles, Word classes, font tags).',fix:'auto'});
+
+  const fontEls=[...body.querySelectorAll('[style],font')];const badFonts=new Set();const badSizes=new Set();
+  fontEls.forEach(el=>{const{primary,size}=readFontInfo(el);
+    if(primary&&!CONFIG.allowedFonts.includes(primary.toLowerCase()))badFonts.add(primary);
+    if(size){const m=size.match(/^([\d.]+)\s*pt$/i);
+      if(!(m&&CONFIG.allowedFontSizesPt.includes(parseFloat(m[1]))))badSizes.add(size);}});
+  if(badFonts.size)findings.push({sev:'warning',check:'Fonts',
+    action:`Reset disallowed font(s) to editor default: ${[...badFonts].join(', ')}.`,
+    tip:`Use only Arial or Arial Black (found: ${[...badFonts].join(', ')}).`,fix:'auto'});
+  if(badSizes.size)findings.push({sev:'warning',check:'Font sizes',
+    action:`Reset disallowed size(s) to editor default: ${[...badSizes].join(', ')}.`,
+    tip:`Use only allowed font sizes (found: ${[...badSizes].join(', ')}).`,fix:'auto'});
+
+  [...body.querySelectorAll('img')].filter(im=>!(im.getAttribute('alt')||'').trim()).forEach(im=>{
+    findings.push({sev:'problem',check:'Image alt text',
+      action:`Image "${im.getAttribute('src')||'(no src)'}" needs alt text — the tool can't guess it.`,
+      tip:`Add descriptive alt text to the image (${im.getAttribute('src')||'image'}).`,fix:'flag'});
+  });
+
+  if(audience==='customer'){
+    CONFIG.jargonTerms.forEach(j=>{if(new RegExp(escapeRe(j.term),'i').test(text))
+      findings.push({sev:'warning',check:'Internal jargon',
+        action:`"${j.term}" is internal-only — reword for the public (e.g., ${j.suggestion}).`,
+        tip:`Reword internal term "${j.term}" for the public (e.g., ${j.suggestion}).`,fix:'flag'});});
+    [...body.querySelectorAll('a[href]')].forEach(a=>{const href=a.getAttribute('href').toLowerCase();
+      if(CONFIG.internalUrlPatterns.some(p=>href.includes(p)))
+        findings.push({sev:'warning',check:'Internal link',
+          action:'Link points to an internal-only address.',
+          tip:`Replace the internal-only link (${a.getAttribute('href')}) with a public one or remove it.`,fix:'flag'});});
+  }
+
+  const links=[...body.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'));
+  if(links.length)findings.push({sev:'info',check:'Links to verify',
+    action:`${links.length} link(s) — a browser-only tool can't test them, so confirm each opens.`,
+    tip:`Verify these links still work: ${links.join(', ')}.`,fix:'flag'});
+
+  return{findings};
+}
+
+/* ---------- clean (auto-fixes) ---------- */
+function clean(html){
+  const body=parseBody(html);
+  walkText(body,tn=>{CONFIG.bannedTerms.forEach(bt=>{tn.nodeValue=tn.nodeValue.replace(new RegExp(escapeRe(bt.old),'gi'),bt.replacement);});});
+  body.querySelectorAll('font').forEach(unwrap);
+  body.querySelectorAll('[style]').forEach(e=>e.removeAttribute('style'));
+  body.querySelectorAll('[class]').forEach(e=>{const k=e.className.split(/\s+/).filter(c=>c&&!/^Mso/i.test(c));if(k.length)e.className=k.join(' ');else e.removeAttribute('class');});
+  body.querySelectorAll('span').forEach(s=>{if(s.attributes.length===0)unwrap(s);});
+  body.querySelectorAll('p').forEach(p=>{if(isFakeHeadingP(p)){const h=document.createElement('h3');h.textContent=p.textContent.trim();p.replaceWith(h);}});
+  return body.innerHTML;
+}
+
+/* ---------- pretty-print + diff ---------- */
+function prettyLines(html){const body=parseBody(html);const out=[];
+  (function walk(node,d){node.childNodes.forEach(child=>{const ind='  '.repeat(d);
+    if(child.nodeType===3){const t=child.textContent.replace(/\s+/g,' ').trim();if(t)out.push(ind+t);}
+    else if(child.nodeType===1){const tag=child.tagName.toLowerCase();
+      const attrs=[...child.attributes].map(a=>` ${a.name}="${a.value}"`).join('');const open=`<${tag}${attrs}>`;
+      if(child.childNodes.length===0)out.push(ind+open);else{out.push(ind+open);walk(child,d+1);out.push(ind+`</${tag}>`);}}});})(body,0);
+  return out;}
+function lcsDiff(a,b){const n=a.length,m=b.length;const dp=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  const ops=[];let i=0,j=0;while(i<n&&j<m){if(a[i]===b[j]){ops.push({t:'eq',v:a[i]});i++;j++;}
+    else if(dp[i+1][j]>=dp[i][j+1]){ops.push({t:'del',v:a[i]});i++;}else{ops.push({t:'add',v:b[j]});j++;}}
+  while(i<n){ops.push({t:'del',v:a[i]});i++;}while(j<m){ops.push({t:'add',v:b[j]});j++;}return ops;}
+function visibleText(html){return parseBody(html).textContent.replace(/\s+/g,' ').trim();}
+
+/* ---------- previews ---------- */
+function previewCss(style){
+  const base="html{font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1b2430;line-height:1.55}body{margin:0;padding:10px 14px}img{max-width:100%}h2{font-size:20px}h3{font-size:16px}a{color:#16467f}";
+  if(style==='reading')return base+"body *{font-family:Arial,Helvetica,sans-serif !important;color:#1b2430 !important;background:transparent !important}p,li,span,td,div{font-size:14px !important}";
+  return base;
+}
+function renderPreview(iframe,html,style){iframe.srcdoc='<!DOCTYPE html><html><head><meta charset="utf-8"><style>'+previewCss(style)+'</style></head><body>'+html+'</body></html>';}
+
+/* ===================== EDITOR ===================== */
+let edCleaned='';
+function edRun(){
+  const html=document.getElementById('edInput').value;
+  const aud=document.querySelector('input[name="edAud"]:checked').value;
+  const {findings}=analyze(html,aud);
+  edCleaned=clean(html);
+
+  const auto=findings.filter(f=>f.fix==='auto');
+  const flags=findings.filter(f=>f.fix==='flag');
+  const rowHtml=(icon,cls,txt)=>`<div class="row"><span class="${cls}">${icon}</span><span>${escapeHtml(txt)}</span></div>`;
+  document.getElementById('edAuto').innerHTML = auto.length
+    ? auto.map(f=>rowHtml('✓','ok',f.action)).join('')
+    : '<div class="empty">Nothing needed auto-fixing.</div>';
+  document.getElementById('edFlags').innerHTML = flags.length
+    ? flags.map(f=>rowHtml('⚠','warn',f.action)).join('')
+    : '<div class="empty">Nothing to flag — looks ready to submit.</div>';
+
+  document.getElementById('edCleanSource').value=prettyLines(edCleaned).join('\n');
+  edRenderClean();
+
+  // diff
+  const a=visibleText(html).split(/(\s+)/),b=visibleText(edCleaned).split(/(\s+)/);
+  const ops=lcsDiff(a,b);const changed=ops.some(o=>o.t!=='eq'&&o.v.trim());
+  let dh=ops.map(o=>{const v=escapeHtml(o.v);if(o.t==='eq')return v;if(!o.v.trim())return o.t==='del'?'':v;return o.t==='del'?`<del>${v}</del>`:`<ins>${v}</ins>`;}).join('');
+  if(!changed)dh='<span class="empty">No wording changes — only formatting/structure was cleaned.</span>';
+  document.getElementById('edDiff').innerHTML=dh;
+  document.getElementById('edStruct').innerHTML = auto.length
+    ? '<h3>Structural changes</h3><ul>'+auto.map(f=>'<li>'+escapeHtml(f.action)+'</li>').join('')+'</ul>' : '';
+}
+function edStyle(){return document.querySelector('#edCleanToggle button.active').dataset.style;}
+function edRenderClean(){
+  const style=edStyle();const ifr=document.getElementById('edCleanPreview');const src=document.getElementById('edCleanSourceWrap');
+  if(style==='source'){ifr.hidden=true;src.hidden=false;}else{src.hidden=true;ifr.hidden=false;renderPreview(ifr,edCleaned,style);}
+}
+
+/* ===================== REVIEWER ===================== */
+let rvFindings=[];
+function rvRun(){
+  const html=document.getElementById('rvInput').innerHTML;
+  const aud=document.querySelector('input[name="rvAud"]:checked').value;
+  rvFindings=analyze(html,aud).findings.filter(f=>f.tip&&(f.fix==='auto'||f.fix==='flag'));
+  const box=document.getElementById('rvFindings');
+  box.innerHTML = rvFindings.length
+    ? rvFindings.map((f,i)=>`<label class="chk"><input type="checkbox" data-i="${i}" checked><span><strong>${escapeHtml(f.check)}:</strong> ${escapeHtml(f.tip)}</span></label>`).join('')
+    : '<div class="empty">Nothing flagged — looks clean. Approve in ServiceNow as usual.</div>';
+  box.querySelectorAll('input').forEach(cb=>cb.addEventListener('change',rvBuild));
+  rvBuild();
+}
+function rvBuild(){
+  const checked=[...document.querySelectorAll('#rvFindings input:checked')].map(cb=>rvFindings[+cb.dataset.i].tip);
+  const notes=document.getElementById('rvNotes').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const items=checked.concat(notes);
+  document.getElementById('rvFixList').textContent = items.length
+    ? 'Please update the following and resubmit:\n'+items.map((t,i)=>`${i+1}. ${t}`).join('\n')
+    : 'Nothing flagged — looks clean. Approve in ServiceNow as usual.';
+}
+
+/* ---------- copy ---------- */
+async function copyText(text,statusEl){
+  try{await navigator.clipboard.writeText(text);statusEl.textContent='Copied.';}
+  catch(e){statusEl.textContent='Press Ctrl+C to copy.';}
+  setTimeout(()=>{statusEl.textContent='';},2500);
+}
+
+/* ===================== ROLE / MODE ===================== */
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function unlocked(){return lsGet('kbh.unlocked')==='1';}
+function setMode(mode){
+  document.getElementById('view-editor').classList.toggle('show',mode==='editor');
+  document.getElementById('view-reviewer').classList.toggle('show',mode==='reviewer');
+  document.getElementById('whoLabel').textContent = mode==='reviewer'?'Reviewing articles':'Editing articles';
+  const tg=document.getElementById('roleToggle');
+  if(unlocked()){tg.hidden=false;tg.classList.toggle('rev',mode==='reviewer');
+    document.getElementById('tgEdit').classList.toggle('on',mode==='editor');
+    document.getElementById('tgRev').classList.toggle('on',mode==='reviewer');}
+  else tg.hidden=true;
+  lsSet('kbh.mode',mode);
+  if(mode==='editor')edRun(); else rvRun();
+}
+function tryUnlock(){
+  const code=prompt('Enter the team-lead code:');
+  if(code===null)return false;
+  if(code.trim().toLowerCase()===REVIEWER_CODE){lsSet('kbh.unlocked','1');return true;}
+  alert('That code is not correct.');return false;
+}
+
+/* ---------- wiring ---------- */
+document.querySelectorAll('#edCleanToggle button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#edCleanToggle button').forEach(x=>x.classList.toggle('active',x===b));edRenderClean();}));
+document.getElementById('edRun').addEventListener('click',edRun);
+document.getElementById('edCopy').addEventListener('click',()=>copyText(document.getElementById('edCleanSource').value,document.getElementById('edCopyStatus')));
+document.querySelectorAll('input[name="edAud"]').forEach(r=>r.addEventListener('change',edRun));
+
+document.getElementById('rvRun').addEventListener('click',rvRun);
+document.getElementById('rvNotes').addEventListener('input',rvBuild);
+document.getElementById('rvCopy').addEventListener('click',()=>copyText(document.getElementById('rvFixList').textContent,document.getElementById('rvCopyStatus')));
+document.querySelectorAll('input[name="rvAud"]').forEach(r=>r.addEventListener('change',rvRun));
+
+document.getElementById('tgEdit').addEventListener('click',()=>setMode('editor'));
+document.getElementById('tgRev').addEventListener('click',()=>setMode('reviewer'));
+document.getElementById('leadLink').addEventListener('click',()=>{if(unlocked()||tryUnlock())setMode('reviewer');});
+document.getElementById('resetLink').addEventListener('click',()=>{try{localStorage.removeItem('kbh.mode');localStorage.removeItem('kbh.unlocked');}catch(e){}location.reload();});
+
+document.getElementById('pickEditor').addEventListener('click',()=>{document.getElementById('picker').hidden=true;setMode('editor');});
+document.getElementById('pickReviewer').addEventListener('click',()=>{if(tryUnlock()){document.getElementById('picker').hidden=true;setMode('reviewer');}});
+
+/* ---------- boot ---------- */
+document.getElementById('edInput').value=SAMPLE_HTML;
+document.getElementById('rvInput').innerHTML=SAMPLE_HTML;
+(function boot(){
+  const saved=lsGet('kbh.mode');
+  if(saved==='editor'||(saved==='reviewer'&&unlocked())){document.getElementById('picker').hidden=true;setMode(saved);}
+  else{document.getElementById('picker').hidden=false;}
+})();
+</script>
+</body>
+</html>
