@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KB Helper — Accessibility Pass (Iteration 1)</title>
+<style>
+  :root{--ink:#1b2430;--muted:#44505e;--line:#d2d9e2;--blue:#16467f;--green:#176c36;--amber-bg:#fff3da;--code-bg:#eef1f5}
+  *{box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;color:var(--ink);line-height:1.6;max-width:820px;margin:0 auto;padding:32px 20px 80px;font-size:16px}
+  h1{font-size:26px;margin:0 0 4px;border-bottom:3px solid var(--blue);padding-bottom:10px}
+  h2{font-size:20px;margin:34px 0 8px;color:var(--blue)}
+  h3{font-size:16px;margin:22px 0 6px}
+  ul{margin:6px 0 6px;padding-left:24px}
+  li{margin:5px 0}
+  code{background:var(--code-bg);border-radius:4px;padding:1px 5px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .meta{background:#f6f8fb;border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:14.5px;margin:14px 0 8px}
+  .meta b{color:var(--blue)}
+  em{color:var(--muted)}
+  .add{color:var(--green);font-weight:700}
+  .rm{color:#a51f17;font-weight:700}
+  .keep{color:var(--muted);font-weight:700}
+</style>
+</head>
+<body>
+<h1>KB Helper — Accessibility Pass (Iteration 1)</h1>
+<div class="meta">
+  <div><b>Date:</b> 2026-06-16</div>
+  <div><b>Status:</b> Approved to build. This spec is the reference point we'll use later to judge where we went right / wrong.</div>
+  <div><b>File touched:</b> <code>index.html</code> (single self-contained page — no build, no network, no backend).</div>
+</div>
+
+<h2>Why we're doing this</h2>
+<p>Two motivations converged:</p>
+<ul>
+  <li><b>Accessibility is a core reason this tool exists.</b> A teammate is partially blind, relies heavily on their own text-to-speech / screen reader, and struggles with anything that isn't keyboard-friendly. The tool should help — both by producing articles their screen reader handles well, and by being usable by them.</li>
+  <li><b>The old "checks" were partly fabricated.</b> The retired-term and internal-jargon lists were invented placeholders. Any "is this the right wording for <em>our</em> org" list needs team-wide curation — exactly the maintenance burden we want to avoid. Editorial judgment is a <b>human</b> artifact the lead hands down to editors (ideally sourced from the team's existing KB-writing standard) — the tool should not pretend to own it.</li>
+</ul>
+
+<h2>Decisions locked</h2>
+<ul>
+  <li><b>Drop the org-vocabulary checks</b> (<code>bannedTerms</code>, <code>jargonTerms</code>) and their config. No curation, no team burden.</li>
+  <li><b>Keep only universal, zero-maintenance checks</b> — things objectively true at any org.</li>
+  <li><b>No built-in narrator / read-aloud.</b> The teammate uses their own assistive tech, so we optimize content semantics + app accessibility to work <em>with</em> it rather than compete (confirmed 2026-06-16).</li>
+  <li><b>Unchanged hard constraints:</b> one self-contained file, zero network requests, no backend/accounts; humans do all copy/paste to &amp; from ServiceNow.</li>
+</ul>
+
+<h2>Scope</h2>
+
+<h3>A. Content checks — make articles screen-reader/TTS-friendly (zero curation)</h3>
+<p><span class="keep">Keep (already present):</span></p>
+<ul>
+  <li>Fake bold "heading" → real heading (auto-fix). <em>Screen readers navigate by real headings.</em></li>
+  <li>Skipped heading levels (flag).</li>
+  <li>Missing/empty image <code>alt</code> (flag). <em>TTS reads alt text aloud.</em></li>
+  <li>Pasted-from-Word cruft removal — inline styles, <code>Mso*</code> classes, <code>&lt;font&gt;</code> tags, empty <code>&lt;span&gt;</code> (auto-fix).</li>
+  <li>ServiceNow font/size compliance — Arial / Arial Black only; confirmed allowed pt sizes (auto-fix). <em>Real, user-confirmed editor limits.</em></li>
+  <li>"Links to verify" (flag) — a browser-only tool can't follow links.</li>
+  <li>Internal-link heuristic on customer-facing articles (flag) — generic patterns only; not org vocabulary, ~no upkeep.</li>
+</ul>
+<p><span class="add">Add:</span></p>
+<ul>
+  <li><b>Empty headings</b> (flag) — a heading element with no text.</li>
+  <li><b>Non-descriptive link text</b> (flag) — "click here", "read more", "here", "this", or a bare URL used as link text. <em>Screen-reader users pull links out of context; "click here" is useless there.</em> Fully objective; applies to all audiences.</li>
+</ul>
+<p><span class="rm">Remove:</span></p>
+<ul>
+  <li>Outdated-term check + <code>bannedTerms</code>.</li>
+  <li>Internal-jargon check + <code>jargonTerms</code>.</li>
+  <li>The sample article is updated to drop the invented terms and to demonstrate the new link-text check.</li>
+</ul>
+
+<h3>B. The app itself — operable with their assistive tech</h3>
+<ul>
+  <li><b>Inline role picker</b> instead of a pop-up modal (no focus to trap; simpler keyboard story).</li>
+  <li><b><code>role="status"</code> / <code>aria-live</code> region</b> announcing results when checks run (e.g. "Checks complete: 4 fixed, 3 need your attention") instead of silently changing the DOM.</li>
+  <li><b>Real labels</b> on the paste box, cleaned-HTML source box, and notes box; <b>group labels + <code>aria-pressed</code></b> on the preview toggle and the Editing/Reviewing toggle.</li>
+  <li><b>Visible focus outlines</b> (<code>:focus-visible</code>), a <b>skip-to-content</b> link, a focusable <code>&lt;main&gt;</code>, and <b>correct heading order</b> (panel headings become <code>&lt;h3&gt;</code>; no skipped levels).</li>
+  <li><b>Focus management:</b> after choosing a role, move focus to the chosen view's heading.</li>
+  <li><b>Reading view</b> stays clean, high-contrast, semantic — minor readability bump (line length, link contrast).</li>
+</ul>
+
+<h2>Non-goals (this pass)</h2>
+<p>Read-aloud/TTS engine of our own; ServiceNow integration; any org-vocabulary curation; accounts/backend; automated link-following.</p>
+
+<h2>How we'll judge it (acceptance criteria)</h2>
+<ul>
+  <li><b>Keyboard-only:</b> Tab reaches every control; skip link works; focus visible throughout; picking a role lands focus inside the chosen view.</li>
+  <li><b>Screen reader:</b> running checks is announced; every input has an accessible name; heading levels don't skip.</li>
+  <li><b>Checks:</b> the sample article triggers fake-heading, Word cruft, font/size, missing alt, <b>bad link text</b>, links-to-verify — and <b>no vocabulary findings remain</b>.</li>
+  <li><b>Still self-contained:</b> no JS console errors; works double-clicked offline.</li>
+</ul>
+
+<h2>Risks / open questions</h2>
+<ul>
+  <li><code>contenteditable</code> + screen readers can be quirky; <code>role="textbox"</code> + <code>aria-label</code> mitigates — revisit if the teammate reports trouble.</li>
+  <li>This is a best-effort pass at the WCAG basics that matter most here, <b>not a formal audit</b>. Real validation = the teammate trying it with their own AT. Capture their feedback against this spec.</li>
+</ul>
+</body>
+</html>
