@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KB Helper — Assisted Editing (Iteration 2)</title>
+<style>
+  :root{--ink:#1b2430;--muted:#44505e;--line:#d2d9e2;--blue:#16467f;--green:#176c36;--code-bg:#eef1f5}
+  *{box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;color:var(--ink);line-height:1.6;max-width:820px;margin:0 auto;padding:32px 20px 80px;font-size:16px}
+  h1{font-size:26px;margin:0 0 4px;border-bottom:3px solid var(--blue);padding-bottom:10px}
+  h2{font-size:20px;margin:34px 0 8px;color:var(--blue)}
+  h3{font-size:16px;margin:22px 0 6px}
+  ul{margin:6px 0 6px;padding-left:24px}
+  li{margin:5px 0}
+  code{background:var(--code-bg);border-radius:4px;padding:1px 5px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .meta{background:#f6f8fb;border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:14.5px;margin:14px 0 8px}
+  .meta b{color:var(--blue)}
+  em{color:var(--muted)}
+  blockquote{margin:10px 0;padding:8px 14px;border-left:4px solid var(--blue);background:#f6f8fb;color:#243}
+  .tier{font-weight:700}
+</style>
+</head>
+<body>
+<h1>KB Helper — Assisted Editing (Iteration 2)</h1>
+<div class="meta">
+  <div><b>Date:</b> 2026-06-16</div>
+  <div><b>Status:</b> Approved to build. Reference point for later review.</div>
+  <div><b>File touched:</b> <code>index.html</code> (single self-contained page — no build, no network, no backend).</div>
+</div>
+
+<h2>Why</h2>
+<p>The editor flow is meant to be: <b>one trip out of ServiceNow, one copy back.</b></p>
+<ul>
+  <li>Paste the article's source HTML from ServiceNow.</li>
+  <li>Run checks.</li>
+  <li>Make manual edits (currently a clumsy loop: edit raw HTML → re-run → repeat).</li>
+  <li>Copy the HTML back into ServiceNow.</li>
+</ul>
+<p>Today, step 3's only editing surface is the raw-HTML box, so fixing a flagged item means hand-editing HTML and re-running — friction that pushes people back toward editing in ServiceNow. The principle we agreed on:</p>
+<blockquote><b>Substance is the human's job. Formatting, presentation, and mechanical writing cleanup are the tool's job</b> — so people don't waste time or make awkward choices on those.</blockquote>
+
+<h2>Decisions locked</h2>
+<ul>
+  <li>The cleaned article becomes a <b>single editable working surface</b>; checks <b>re-run live</b> as you edit; flagged items are fixed <b>in place</b>. You copy back to ServiceNow <b>once, at the end</b>.</li>
+  <li><b>Maximize auto-fix</b> for deterministic formatting/presentation; <b>assist</b> (one input, in-tool) where the tool needs one piece of human input; <b>flag</b> only true judgment calls.</li>
+  <li><b>Honest ceiling:</b> an offline single-file tool cannot do real grammar/spell-check (needs a language model / network we don't have). It does <em>mechanical</em> writing cleanup only (extra spaces, spaces before punctuation, empty paragraphs). True grammar/spelling stays with the human (or a future networked feature).</li>
+  <li>Unchanged constraints: one self-contained file, zero network, no backend; humans copy/paste to &amp; from ServiceNow.</li>
+</ul>
+
+<h2>The three tiers (how every check is treated)</h2>
+<ul>
+  <li><span class="tier">Auto</span> — fixed silently on load: Word cruft, disallowed fonts/sizes, fake-heading→real heading, empty tags, and <b>mechanical spacing/punctuation tidy</b>.</li>
+  <li><span class="tier">Assisted</span> — tool detects + fixes with one inline input: <b>missing alt text</b> (type a description), <b>non-descriptive link text</b> (rewrite it). Applied right in the findings panel; the item disappears when resolved.</li>
+  <li><span class="tier">Judgment</span> — tool detects, human decides, no auto-fix: links to verify, heading-level nesting, empty heading, internal-only links.</li>
+</ul>
+
+<h2>Scope</h2>
+<h3>Editor (rewritten)</h3>
+<ul>
+  <li>Paste source → <b>"Clean &amp; load into editor"</b> applies all auto-fixes and loads the result into an <b>editable rendered surface</b> (<code>contenteditable</code>).</li>
+  <li><b>Live re-check</b> (debounced) on every edit; the "needs attention" list shrinks as you fix things.</li>
+  <li><b>Inline assisted fixes</b> for alt text and link text (input + Apply, mutates the live article, re-checks).</li>
+  <li><b>Auto-fixed summary</b> (what the tool changed on load) + <b>Needs your attention</b> (the live flags with inline fixes).</li>
+  <li><b>Copy cleaned HTML for ServiceNow</b> (one button) + collapsible <b>HTML source</b> and <b>View what changed</b> (live diff vs. the pasted original).</li>
+  <li>Removes the old 3-way preview toggle / iframe (the editable surface <em>is</em> the reading view).</li>
+</ul>
+<h3>Safety</h3>
+<ul>
+  <li><code>clean()</code> now also strips <code>&lt;script&gt;/&lt;style&gt;/iframe/object/embed</code>, <code>on*</code> handlers, and <code>javascript:</code> URLs before the cleaned HTML is injected into the page — needed because the editable surface lives in the main document, not a sandboxed iframe.</li>
+</ul>
+<h3>Reviewer</h3>
+<ul>
+  <li>Unchanged UX. Automatically benefits from the new checks (shared engine) — more mechanical issues pre-found, so the lead's attention goes to substance.</li>
+</ul>
+
+<h2>Non-goals (this pass)</h2>
+<p>Real grammar/spell-check; ServiceNow integration; org-vocabulary curation; tables/fake-bullet-list restructuring (candidate for a later pass); accounts/backend.</p>
+
+<h2>Acceptance criteria</h2>
+<ul>
+  <li>Editor: load applies auto-fixes; fixing alt/link-text inline removes the item live without a manual re-run; copy yields cleaned HTML.</li>
+  <li>No vocabulary findings; new spacing/punctuation auto-fix appears for messy input.</li>
+  <li><code>clean()</code> removes a script / <code>onerror</code> from pasted HTML (safety).</li>
+  <li>App stays keyboard/screen-reader operable (labels, status, focus) from iteration 1.</li>
+  <li>No JS console errors; works double-clicked offline.</li>
+</ul>
+
+<h2>Risks / open</h2>
+<ul>
+  <li><code>contenteditable</code> can introduce stray <code>&lt;div&gt;</code>/<code>&lt;br&gt;</code> on Enter; <code>clean()</code> on copy mitigates but won't catch everything — acceptable for iteration-zero, revisit if it bites.</li>
+  <li>Mechanical tidy is intentionally conservative (no "space after period" rule — too risky around URLs/decimals/abbreviations).</li>
+  <li>Real validation = the team editing a real article end to end.</li>
+</ul>
+</body>
+</html>
