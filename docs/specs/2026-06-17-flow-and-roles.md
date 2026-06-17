@@ -41,3 +41,9 @@ No new checks; no change to the cleaning/analysis engine; no change to reviewer 
 
 ## Risks / open
 - Empty-on-load is less flashy than auto-sample, but clearer; the sample button preserves the quick demo.
+
+---
+
+## Update (2026-06-17, same day): reviewer code dropped
+
+Follow-up feedback: the reviewer code added friction without protection (it's client-side, visible in source — never a real secret), and picking "I review and approve articles" is already a deliberate choice, so it prevents no accident a plain button wouldn't. **Removed the code entirely:** the Reviewer option enters reviewer mode directly (no prompt, no hint); removed `REVIEWER_CODE`, `tryUnlock()`, `unlocked()`, and the `kbh.unlocked` flag. Switching stays via the footer "Switch role". Also strengthened the empty-state placeholders (dashed border + tint on the empty editable areas) so they read clearly as placeholders, not pre-filled content.

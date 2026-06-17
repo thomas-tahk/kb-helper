@@ -60,6 +60,7 @@
   textarea,.editable{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px}
   textarea{font-family:ui-monospace,Menlo,Consolas,monospace;resize:vertical}
   .editable{background:#fff;min-height:240px;overflow:auto;line-height:1.55}
+  .editable:empty{border-style:dashed;background:#fafbfc}
   .editable:empty::before{content:attr(data-placeholder);color:var(--muted);font-style:italic}
   .editable h2{font-size:19px;margin:.4em 0 .2em} .editable h3{font-size:16px;margin:.5em 0 .2em}
   .editable p,.editable li{font-size:14px;color:var(--ink)}
@@ -129,7 +130,7 @@
         <span class="sub">Skim a submitted article and get a fix-list to paste back</span>
       </button>
     </div>
-    <p class="codehint">Reviewing asks for a short code, so people don't land here by accident. <strong>Reviewer code: <code>lead</code></strong></p>
+    <p class="codehint">Most of the team uses <strong>Editor</strong>. Choose <strong>Reviewer</strong> if you approve articles — you can switch anytime from the footer.</p>
   </div>
 </section>
 
@@ -225,7 +226,6 @@
 
 <script>
 "use strict";
-const REVIEWER_CODE = "lead";
 
 /* ---------- CONFIG (universal settings — no org vocabulary to maintain) ---------- */
 const CONFIG = {
@@ -506,7 +506,6 @@ async function copyText(text,statusEl){
 /* ===================== ROLE / MODE ===================== */
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
-function unlocked(){return lsGet('kbh.unlocked')==='1';}
 function setMode(mode){
   document.getElementById('view-editor').classList.toggle('show',mode==='editor');
   document.getElementById('view-reviewer').classList.toggle('show',mode==='reviewer');
@@ -521,12 +520,6 @@ function showPicker(){
   document.getElementById('whoLabel').textContent='';
   document.getElementById('picker').hidden=false;
   const h=document.getElementById('pickerH');if(h&&h.focus)h.focus();
-}
-function tryUnlock(){
-  const code=prompt('Enter the reviewer code:');
-  if(code===null)return false;
-  if(code.trim().toLowerCase()===REVIEWER_CODE){lsSet('kbh.unlocked','1');return true;}
-  alert('That code is not correct.');return false;
 }
 
 /* ---------- wiring ---------- */
@@ -547,12 +540,12 @@ document.getElementById('switchRole').addEventListener('click',showPicker);
 function choose(mode){document.getElementById('picker').hidden=true;setMode(mode);
   const h=document.getElementById(mode==='editor'?'edH':'rvH');if(h)h.focus();}
 document.getElementById('pickEditor').addEventListener('click',()=>choose('editor'));
-document.getElementById('pickReviewer').addEventListener('click',()=>{if(unlocked()||tryUnlock())choose('reviewer');});
+document.getElementById('pickReviewer').addEventListener('click',()=>choose('reviewer'));
 
 /* ---------- boot ---------- */
 (function boot(){
   const saved=lsGet('kbh.mode');
-  if(saved==='editor'||(saved==='reviewer'&&unlocked())){document.getElementById('picker').hidden=true;setMode(saved);}
+  if(saved==='editor'||saved==='reviewer'){document.getElementById('picker').hidden=true;setMode(saved);}
   else{document.getElementById('picker').hidden=false;}
 })();
 </script>
