@@ -29,12 +29,7 @@
   .fieldlabel{display:block;margin:0 0 6px;font-size:13px;font-weight:700}
   .srstatus{font-size:13px;font-weight:700;color:var(--blue);margin:8px 0 0;min-height:1.2em}
 
-  /* role toggle */
-  .toggle{display:inline-flex;border:1px solid var(--blue);border-radius:999px;overflow:hidden}
-  .toggle button{background:#fff;border:none;padding:7px 16px;font-size:13px;font-weight:700;color:var(--blue);cursor:pointer}
-  .toggle button.on{background:var(--blue);color:#fff}
-  .toggle button.on.rev{background:var(--green)}
-  .toggle.rev button.on{background:var(--green)}
+  .leadline{color:var(--muted);font-size:13px;margin:0 0 10px}
 
   /* role picker (inline, not a modal) */
   .picker-inline{max-width:760px;margin:22px auto;padding:0 16px}
@@ -65,6 +60,7 @@
   textarea,.editable{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px}
   textarea{font-family:ui-monospace,Menlo,Consolas,monospace;resize:vertical}
   .editable{background:#fff;min-height:240px;overflow:auto;line-height:1.55}
+  .editable:empty::before{content:attr(data-placeholder);color:var(--muted);font-style:italic}
   .editable h2{font-size:19px;margin:.4em 0 .2em} .editable h3{font-size:16px;margin:.5em 0 .2em}
   .editable p,.editable li{font-size:14px;color:var(--ink)}
 
@@ -115,17 +111,13 @@
   <div><h1>KB Helper</h1></div>
   <div style="display:flex;align-items:center;gap:12px">
     <span class="who" id="whoLabel"></span>
-    <span class="toggle" id="roleToggle" role="group" aria-label="Switch mode" hidden>
-      <button data-mode="editor" id="tgEdit" aria-pressed="false">&#9998; Editing</button>
-      <button data-mode="reviewer" id="tgRev" aria-pressed="false">&#10003; Reviewing</button>
-    </span>
   </div>
 </header>
 
 <!-- ROLE PICKER (inline, not a modal) -->
 <section class="picker-inline" id="picker" aria-labelledby="pickerH">
   <div class="card">
-    <h2 id="pickerH">Welcome to KB Helper</h2>
+    <h2 id="pickerH" tabindex="-1">Welcome to KB Helper</h2>
     <p class="lead">Which best describes you? (You'll only be asked once — it remembers next time.)</p>
     <div class="picks">
       <button class="pick" id="pickEditor">
@@ -137,7 +129,7 @@
         <span class="sub">Skim a submitted article and get a fix-list to paste back</span>
       </button>
     </div>
-    <p class="codehint">Reviewing is for the team lead and asks for a short code. <strong>Prototype code: <code>lead</code></strong></p>
+    <p class="codehint">Reviewing asks for a short code, so people don't land here by accident. <strong>Reviewer code: <code>lead</code></strong></p>
   </div>
 </section>
 
@@ -145,6 +137,7 @@
   <!-- ================= EDITOR ================= -->
   <section class="view" id="view-editor" aria-labelledby="edH">
     <h2 class="sec" id="edH" tabindex="-1">Editor — clean a draft so it passes review the first time</h2>
+    <p class="leadline">New here? Paste your article's HTML below and choose <strong>Clean &amp; load</strong> — or try it with the sample.</p>
     <div class="steps">
       <div class="s"><b>1 — Paste source</b>In ServiceNow open the article's source/HTML view, paste it below, and load it</div>
       <div class="s"><b>2 — Tool cleans, you fix</b>Formatting is auto-fixed; fix the flagged items right here as you go</div>
@@ -158,12 +151,12 @@
           <label><input type="radio" name="edAud" value="internal"> Internal</label>
         </fieldset>
         <label class="fieldlabel" for="edInput">Article HTML <span class="sub">(from ServiceNow source view)</span></label>
-        <textarea id="edInput" rows="7" spellcheck="false"></textarea>
-        <div style="margin:10px 0"><button class="primary" id="edLoad">Clean &amp; load into editor</button></div>
+        <textarea id="edInput" rows="7" spellcheck="false" placeholder="Paste the article's HTML here…"></textarea>
+        <div style="margin:10px 0;display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="edLoad">Clean &amp; load into editor</button><button class="ghost" id="edSample">Try it with a sample article</button></div>
 
         <div class="panel">
           <h3 id="edWorkH">Your article — edit here; fixes apply live</h3>
-          <div class="editable" id="edWork" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="edWorkH"></div>
+          <div class="editable" id="edWork" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="edWorkH" data-placeholder="Your cleaned article will appear here after you load it."></div>
           <p class="srstatus" id="edStatus" role="status" aria-live="polite"></p>
           <div style="margin-top:8px"><button class="ghost" id="edCopy">Copy cleaned HTML for ServiceNow</button><span class="ok-status" id="edCopyStatus"></span></div>
           <details class="src"><summary>HTML source (what gets copied)</summary><textarea id="edCleanSource" rows="10" readonly spellcheck="false" aria-label="Cleaned HTML source"></textarea></details>
@@ -186,6 +179,7 @@
   <!-- ================= REVIEWER ================= -->
   <section class="view" id="view-reviewer" aria-labelledby="rvH">
     <h2 class="sec" id="rvH" tabindex="-1">Reviewer — paste, skim, copy a fix-list (~2 min)</h2>
+    <p class="leadline">Paste the submitted article below and choose <strong>Check article</strong> — or try it with the sample.</p>
     <div class="steps">
       <div class="s"><b>1 — Paste</b>Select-all the article in ServiceNow and paste it below (no source view needed)</div>
       <div class="s"><b>2 — Skim &amp; tick</b>Tool pre-finds mechanical issues; you add content notes</div>
@@ -200,8 +194,8 @@
       <div class="col">
         <div class="panel">
           <h3 id="rvInputH">Article, as submitted <span class="sub">(paste here — it reads normally)</span></h3>
-          <div class="editable" id="rvInput" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="rvInputH"></div>
-          <div style="margin-top:8px"><button class="primary" id="rvRun">Check article</button></div>
+          <div class="editable" id="rvInput" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="rvInputH" data-placeholder="Paste the article here (select-all in ServiceNow, then paste)."></div>
+          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="rvRun">Check article</button><button class="ghost" id="rvSample">Try it with a sample article</button></div>
           <p class="srstatus" id="rvStatus" role="status" aria-live="polite"></p>
         </div>
       </div>
@@ -225,9 +219,8 @@
 </main>
 
 <footer>
-  <a id="leadLink">I'm the team lead</a>
-  <a id="resetLink">Reset prototype (show role picker)</a>
-  <span>Iteration-zero prototype for review — not the finished tool.</span>
+  <a id="switchRole">Switch role</a>
+  <span>Early version for team testing — not the finished tool.</span>
 </footer>
 
 <script>
@@ -427,6 +420,14 @@ function edLoad(){
   edCheck();
 }
 
+function edReset(){
+  document.getElementById('edAuto').innerHTML='<div class="empty">Load an article to see what gets auto-fixed.</div>';
+  document.getElementById('edFlags').innerHTML='<div class="empty">Load an article to see what needs your attention.</div>';
+  document.getElementById('edStatus').textContent='';
+  document.getElementById('edCleanSource').value='';
+  document.getElementById('edDiff').innerHTML='';
+}
+
 function edCheck(){
   const work=document.getElementById('edWork');
   edLiveFindings=analyzeBody(work,edAud()).findings.filter(f=>f.fix==='flag');
@@ -489,6 +490,11 @@ function rvBuild(){
     ? 'Please update the following and resubmit:\n'+items.map((t,i)=>`${i+1}. ${t}`).join('\n')
     : 'Nothing flagged — looks clean. Approve in ServiceNow as usual.';
 }
+function rvReset(){
+  document.getElementById('rvFindings').innerHTML='<div class="empty">Paste an article above and choose "Check article".</div>';
+  document.getElementById('rvFixList').textContent='';
+  document.getElementById('rvStatus').textContent='';
+}
 
 /* ---------- copy ---------- */
 async function copyText(text,statusEl){
@@ -505,18 +511,19 @@ function setMode(mode){
   document.getElementById('view-editor').classList.toggle('show',mode==='editor');
   document.getElementById('view-reviewer').classList.toggle('show',mode==='reviewer');
   document.getElementById('whoLabel').textContent = mode==='reviewer'?'Reviewing articles':'Editing articles';
-  const tg=document.getElementById('roleToggle');
-  if(unlocked()){tg.hidden=false;tg.classList.toggle('rev',mode==='reviewer');
-    document.getElementById('tgEdit').classList.toggle('on',mode==='editor');
-    document.getElementById('tgRev').classList.toggle('on',mode==='reviewer');
-    document.getElementById('tgEdit').setAttribute('aria-pressed',mode==='editor'?'true':'false');
-    document.getElementById('tgRev').setAttribute('aria-pressed',mode==='reviewer'?'true':'false');}
-  else tg.hidden=true;
   lsSet('kbh.mode',mode);
-  if(mode==='editor'){const w=document.getElementById('edWork');w.innerHTML.trim()?edCheck():edLoad();} else rvRun();
+  if(mode==='editor'){const w=document.getElementById('edWork');w.innerHTML.trim()?edCheck():edReset();}
+  else {const r=document.getElementById('rvInput');r.innerHTML.trim()?rvRun():rvReset();}
+}
+function showPicker(){
+  document.getElementById('view-editor').classList.remove('show');
+  document.getElementById('view-reviewer').classList.remove('show');
+  document.getElementById('whoLabel').textContent='';
+  document.getElementById('picker').hidden=false;
+  const h=document.getElementById('pickerH');if(h&&h.focus)h.focus();
 }
 function tryUnlock(){
-  const code=prompt('Enter the team-lead code:');
+  const code=prompt('Enter the reviewer code:');
   if(code===null)return false;
   if(code.trim().toLowerCase()===REVIEWER_CODE){lsSet('kbh.unlocked','1');return true;}
   alert('That code is not correct.');return false;
@@ -533,10 +540,9 @@ document.getElementById('rvNotes').addEventListener('input',rvBuild);
 document.getElementById('rvCopy').addEventListener('click',()=>copyText(document.getElementById('rvFixList').textContent,document.getElementById('rvCopyStatus')));
 document.querySelectorAll('input[name="rvAud"]').forEach(r=>r.addEventListener('change',rvRun));
 
-document.getElementById('tgEdit').addEventListener('click',()=>setMode('editor'));
-document.getElementById('tgRev').addEventListener('click',()=>setMode('reviewer'));
-document.getElementById('leadLink').addEventListener('click',()=>{if(unlocked()||tryUnlock())setMode('reviewer');});
-document.getElementById('resetLink').addEventListener('click',()=>{try{localStorage.removeItem('kbh.mode');localStorage.removeItem('kbh.unlocked');}catch(e){}location.reload();});
+document.getElementById('edSample').addEventListener('click',()=>{document.getElementById('edInput').value=SAMPLE_HTML;edLoad();});
+document.getElementById('rvSample').addEventListener('click',()=>{document.getElementById('rvInput').innerHTML=SAMPLE_HTML;rvRun();});
+document.getElementById('switchRole').addEventListener('click',showPicker);
 
 function choose(mode){document.getElementById('picker').hidden=true;setMode(mode);
   const h=document.getElementById(mode==='editor'?'edH':'rvH');if(h)h.focus();}
@@ -544,8 +550,6 @@ document.getElementById('pickEditor').addEventListener('click',()=>choose('edito
 document.getElementById('pickReviewer').addEventListener('click',()=>{if(unlocked()||tryUnlock())choose('reviewer');});
 
 /* ---------- boot ---------- */
-document.getElementById('edInput').value=SAMPLE_HTML;
-document.getElementById('rvInput').innerHTML=SAMPLE_HTML;
 (function boot(){
   const saved=lsGet('kbh.mode');
   if(saved==='editor'||(saved==='reviewer'&&unlocked())){document.getElementById('picker').hidden=true;setMode(saved);}
