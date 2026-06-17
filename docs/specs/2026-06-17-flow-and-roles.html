@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KB Helper — Flow &amp; Roles polish (Iteration 3)</title>
+<style>
+  :root{--ink:#1b2430;--muted:#44505e;--line:#d2d9e2;--blue:#16467f;--code-bg:#eef1f5}
+  *{box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;color:var(--ink);line-height:1.6;max-width:820px;margin:0 auto;padding:32px 20px 80px;font-size:16px}
+  h1{font-size:26px;margin:0 0 4px;border-bottom:3px solid var(--blue);padding-bottom:10px}
+  h2{font-size:20px;margin:32px 0 8px;color:var(--blue)}
+  h3{font-size:16px;margin:20px 0 6px}
+  ul{margin:6px 0;padding-left:24px} li{margin:5px 0}
+  code{background:var(--code-bg);border-radius:4px;padding:1px 5px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .meta{background:#f6f8fb;border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:14.5px;margin:14px 0 8px}
+  .meta b{color:var(--blue)}
+  em{color:var(--muted)}
+</style>
+</head>
+<body>
+<h1>KB Helper — Flow &amp; Roles polish (Iteration 3)</h1>
+<div class="meta">
+  <div><b>Date:</b> 2026-06-17</div>
+  <div><b>Status:</b> Approved to build. Reference point for later review.</div>
+  <div><b>File touched:</b> <code>index.html</code>.</div>
+</div>
+
+<h2>Why</h2>
+<p>Team-testing feedback on the live tool (district network reach confirmed):</p>
+<ul>
+  <li>The editor's entry flow isn't obvious — it auto-loads a sample article, so a first-time user lands in a pre-filled two-column screen with no clear starting action.</li>
+  <li>The Editing/Reviewing toggle implies people freely switch roles. The intended model is role-based: editors edit, the reviewer reviews. (Editors already never see the toggle — only a code-holder does — but it muddies the model.)</li>
+  <li>The reviewer gate is labeled "team lead." The lead isn't the only potential reviewer, so the label is wrong.</li>
+</ul>
+
+<h2>Changes</h2>
+<h3>1. Obvious entry flow (editor + reviewer, for consistency)</h3>
+<ul>
+  <li><b>Stop auto-loading the sample.</b> Both inputs start empty.</li>
+  <li>Editor working surface (<code>#edWork</code>) and reviewer paste box (<code>#rvInput</code>) show a <b>placeholder hint</b> when empty (via <code>:empty::before</code>).</li>
+  <li>Add a <b>"Try it with a sample article"</b> button on each side — the sample becomes opt-in, not the confusing default.</li>
+  <li>Add a one-line lead instruction under each mode heading.</li>
+  <li>Findings/auto/fix panels show short empty-state hints until the user loads/checks something.</li>
+</ul>
+<h3>2. Role separation — remove the persistent toggle</h3>
+<ul>
+  <li>Remove the header <b>Editing/Reviewing</b> toggle (and its JS/CSS).</li>
+  <li>Each person picks a role once (remembered). A low-key footer <b>"Switch role"</b> link re-opens the picker for the rare change; the reviewer unlock is remembered, so re-picking Reviewer does <b>not</b> re-prompt for the code.</li>
+  <li>Editors still never get a toggle; they're effectively editor-only.</li>
+</ul>
+<h3>3. Rename "team lead" → "reviewer"</h3>
+<ul>
+  <li>Picker hint: "Reviewer code: <code>lead</code>" (was "Prototype code" / "team lead").</li>
+  <li>Unlock prompt: "Enter the reviewer code:".</li>
+  <li>Footer link: replace "I'm the team lead" with the picker-driven flow; the unlock entry point is choosing <b>Reviewer</b> in the picker.</li>
+  <li>The code value stays <code>lead</code> (unchanged); only the labels change.</li>
+</ul>
+
+<h2>Non-goals</h2>
+<p>No new checks; no change to the cleaning/analysis engine; no change to reviewer fix-list logic.</p>
+
+<h2>Acceptance criteria</h2>
+<ul>
+  <li>Entering the editor shows an empty state (no sample auto-loaded); "Try sample" loads + checks it.</li>
+  <li>No Editing/Reviewing toggle in the header; "Switch role" re-opens the picker; a remembered reviewer is not re-prompted for the code.</li>
+  <li>No "team lead" text anywhere; the gate reads "Reviewer code."</li>
+  <li>App stays keyboard/screen-reader operable; no JS console errors; works offline.</li>
+</ul>
+
+<h2>Risks / open</h2>
+<ul>
+  <li>Empty-on-load is less flashy than auto-sample, but clearer; the sample button preserves the quick demo.</li>
+</ul>
+</body>
+</html>
