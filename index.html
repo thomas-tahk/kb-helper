@@ -85,19 +85,22 @@
   .chk input{margin-top:3px;width:16px;height:16px}
   .fixlist{width:100%;min-height:150px;background:#f4f7fb;border:1px dashed #9fb0c2;border-radius:8px;padding:10px;font-size:13px;white-space:pre-wrap;color:#1b2430;font-family:ui-monospace,Menlo,Consolas,monospace}
 
-  .view-toggle{display:inline-flex;margin:0 0 8px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-  .view-toggle button{background:#fff;border:none;border-right:1px solid var(--line);padding:6px 12px;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer}
-  .view-toggle button:last-child{border-right:none}
-  .view-toggle button.active{background:var(--blue);color:#fff}
-  iframe.preview{width:100%;height:300px;border:1px solid var(--line);border-radius:6px;background:#fff;display:block}
+  .fixitem{padding:10px 0;border-bottom:1px solid #e6eaef}
+  .fixitem:last-child{border-bottom:none}
+  .fixhd{font-size:13px;font-weight:800}
+  .fixhd.warn{color:var(--amber)}
+  .fixsub{font-size:12px;color:var(--muted);margin:2px 0 6px;word-break:break-word}
+  .fixctl{display:flex;gap:8px;flex-wrap:wrap}
+  .fixctl input{flex:1;min-width:180px;border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13px;font-family:inherit}
+  details.src{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:#fbfcfe}
+  details.src>summary{cursor:pointer;padding:9px 12px;font-weight:700;font-size:13px;color:var(--blue)}
+  details.src textarea{border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
 
   details.diff{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:#fbfcfe}
   details.diff>summary{cursor:pointer;padding:9px 12px;font-weight:700;font-size:13px;color:var(--blue)}
   .rdiff{padding:12px 14px;font-size:14px;line-height:1.7}
   .rdiff del{background:var(--red-bg);color:var(--red);text-decoration:line-through;padding:0 2px;border-radius:3px}
   .rdiff ins{background:var(--green-bg);color:var(--green);text-decoration:none;padding:0 2px;border-radius:3px}
-  .struct h3{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:12px 14px 4px}
-  .struct ul{margin:0 0 12px;padding-left:34px} .struct li{font-size:13px;margin:4px 0}
 
   footer{max-width:1100px;margin:24px auto 40px;padding:0 16px;font-size:12.5px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap}
   footer a{color:var(--blue);cursor:pointer;text-decoration:underline}
@@ -143,9 +146,9 @@
   <section class="view" id="view-editor" aria-labelledby="edH">
     <h2 class="sec" id="edH" tabindex="-1">Editor — clean a draft so it passes review the first time</h2>
     <div class="steps">
-      <div class="s"><b>1 — Paste source</b>In ServiceNow open the article's source/HTML view and paste it below</div>
-      <div class="s"><b>2 — Run checks</b>Safe issues auto-fixed; judgment calls flagged for you</div>
-      <div class="s"><b>3 — Copy back</b>Paste the cleaned HTML into ServiceNow, then submit</div>
+      <div class="s"><b>1 — Paste source</b>In ServiceNow open the article's source/HTML view, paste it below, and load it</div>
+      <div class="s"><b>2 — Tool cleans, you fix</b>Formatting is auto-fixed; fix the flagged items right here as you go</div>
+      <div class="s"><b>3 — Copy back once</b>Copy the cleaned HTML and paste it into ServiceNow, then submit</div>
     </div>
     <div class="cols">
       <div class="col">
@@ -155,25 +158,16 @@
           <label><input type="radio" name="edAud" value="internal"> Internal</label>
         </fieldset>
         <label class="fieldlabel" for="edInput">Article HTML <span class="sub">(from ServiceNow source view)</span></label>
-        <textarea id="edInput" rows="9" spellcheck="false"></textarea>
-        <div style="margin:10px 0"><button class="primary" id="edRun">Run checks</button></div>
-        <p class="srstatus" id="edStatus" role="status" aria-live="polite"></p>
+        <textarea id="edInput" rows="7" spellcheck="false"></textarea>
+        <div style="margin:10px 0"><button class="primary" id="edLoad">Clean &amp; load into editor</button></div>
 
         <div class="panel">
-          <h3>Cleaned article — paste this back into ServiceNow</h3>
-          <div class="view-toggle" id="edCleanToggle" role="group" aria-label="Cleaned article view">
-            <button data-style="reading" class="active" aria-pressed="true">Reading view</button>
-            <button data-style="authored" aria-pressed="false">As authored</button>
-            <button data-style="source" aria-pressed="false">HTML source</button>
-          </div>
-          <iframe id="edCleanPreview" class="preview" sandbox title="Cleaned article preview"></iframe>
-          <div id="edCleanSourceWrap" hidden><textarea id="edCleanSource" rows="10" readonly spellcheck="false" aria-label="Cleaned HTML source"></textarea></div>
-          <div style="margin-top:8px"><button class="ghost" id="edCopy">Copy cleaned HTML</button><span class="ok-status" id="edCopyStatus"></span></div>
-          <details class="diff">
-            <summary>View what changed</summary>
-            <div class="rdiff" id="edDiff"></div>
-            <div class="struct" id="edStruct"></div>
-          </details>
+          <h3 id="edWorkH">Your article — edit here; fixes apply live</h3>
+          <div class="editable" id="edWork" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="edWorkH"></div>
+          <p class="srstatus" id="edStatus" role="status" aria-live="polite"></p>
+          <div style="margin-top:8px"><button class="ghost" id="edCopy">Copy cleaned HTML for ServiceNow</button><span class="ok-status" id="edCopyStatus"></span></div>
+          <details class="src"><summary>HTML source (what gets copied)</summary><textarea id="edCleanSource" rows="10" readonly spellcheck="false" aria-label="Cleaned HTML source"></textarea></details>
+          <details class="diff"><summary>View what changed</summary><div class="rdiff" id="edDiff"></div></details>
         </div>
       </div>
       <div class="col">
@@ -182,7 +176,7 @@
           <div id="edAuto"></div>
         </div>
         <div class="panel">
-          <h3>Needs your call before submitting</h3>
+          <h3>Needs your attention — fix here</h3>
           <div id="edFlags"></div>
         </div>
       </div>
@@ -290,9 +284,19 @@ function readFontInfo(el){
   return{primary,size:size?size.trim():null};
 }
 
-/* ---------- analysis (each finding carries a `tip` = imperative fix line) ---------- */
-function analyze(html,audience){
-  const body=parseBody(html);const findings=[];
+/* ---------- analysis (each finding carries a `tip` = imperative fix line;
+   assisted findings carry `node`/`kind` so the editor can fix them in place) ---------- */
+function textNodes(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null);const out=[];let n;while(n=w.nextNode())out.push(n);return out;}
+function hasTidyIssues(root){
+  let bad=false;
+  root.querySelectorAll('p,li').forEach(el=>{if(!el.textContent.trim()&&!el.querySelector('img'))bad=true;});
+  textNodes(root).forEach(t=>{if(t.parentElement&&t.parentElement.closest('pre,code'))return;
+    if(/[ \t ]{2,}/.test(t.nodeValue)||/[ \t ]+[,.;:!?]/.test(t.nodeValue))bad=true;});
+  return bad;
+}
+function analyze(html,audience){return analyzeBody(parseBody(html),audience);}
+function analyzeBody(body,audience){
+  const findings=[];
 
   [...body.querySelectorAll('p')].filter(isFakeHeadingP).forEach(p=>{
     const t=p.textContent.trim();
@@ -331,8 +335,13 @@ function analyze(html,audience){
     action:`Reset disallowed size(s) to editor default: ${[...badSizes].join(', ')}.`,
     tip:`Use only allowed font sizes (found: ${[...badSizes].join(', ')}).`,fix:'auto'});
 
+  if(hasTidyIssues(body))findings.push({sev:'warning',check:'Spacing & punctuation',
+    action:'Tidied spacing and punctuation (extra spaces, spaces before punctuation, empty paragraphs).',
+    tip:'Tidy extra spaces, spaces before punctuation, and empty paragraphs.',fix:'auto'});
+
   [...body.querySelectorAll('img')].filter(im=>!(im.getAttribute('alt')||'').trim()).forEach(im=>{
-    findings.push({sev:'problem',check:'Image alt text',
+    findings.push({sev:'problem',check:'Image alt text',kind:'alt',node:im,
+      detail:`Image file: ${im.getAttribute('src')||'(no src)'}`,
       action:`Image "${im.getAttribute('src')||'(no src)'}" needs alt text — the tool can't guess it.`,
       tip:`Add descriptive alt text to the image (${im.getAttribute('src')||'image'}).`,fix:'flag'});
   });
@@ -343,7 +352,8 @@ function analyze(html,audience){
     const href=(a.getAttribute('href')||'');
     const bare=norm===href.toLowerCase()||/^https?:\/\//.test(norm)||/^www\./.test(norm);
     if(!norm||CONFIG.nonDescriptiveLinkText.includes(norm)||bare)
-      findings.push({sev:'warning',check:'Link text',
+      findings.push({sev:'warning',check:'Link text',kind:'linktext',node:a,current:shown,
+        detail:`Currently "${shown||'(empty)'}" → ${href}`,
         action:`Link text "${shown||'(empty)'}" isn't descriptive — screen-reader users hear links out of context.`,
         tip:`Rewrite the link text "${shown||'(empty)'}" to describe where it goes (avoid "click here" and bare URLs).`,fix:'flag'});
   });
@@ -367,12 +377,24 @@ function analyze(html,audience){
 /* ---------- clean (auto-fixes) ---------- */
 function clean(html){
   const body=parseBody(html);
+  // safety: this HTML gets injected into the live page (not a sandboxed iframe)
+  body.querySelectorAll('script,style,iframe,object,embed,link,meta').forEach(e=>e.remove());
+  body.querySelectorAll('*').forEach(e=>{[...e.attributes].forEach(a=>{
+    if(/^on/i.test(a.name)||(/^(href|src)$/i.test(a.name)&&/^\s*javascript:/i.test(a.value)))e.removeAttribute(a.name);});});
   body.querySelectorAll('font').forEach(unwrap);
   body.querySelectorAll('[style]').forEach(e=>e.removeAttribute('style'));
   body.querySelectorAll('[class]').forEach(e=>{const k=e.className.split(/\s+/).filter(c=>c&&!/^Mso/i.test(c));if(k.length)e.className=k.join(' ');else e.removeAttribute('class');});
   body.querySelectorAll('span').forEach(s=>{if(s.attributes.length===0)unwrap(s);});
   body.querySelectorAll('p').forEach(p=>{if(isFakeHeadingP(p)){const h=document.createElement('h3');h.textContent=p.textContent.trim();p.replaceWith(h);}});
+  tidyText(body);
   return body.innerHTML;
+}
+function tidyText(body){
+  body.querySelectorAll('p,li').forEach(el=>{if(!el.textContent.trim()&&!el.querySelector('img'))el.remove();});
+  textNodes(body).forEach(t=>{
+    if(t.parentElement&&t.parentElement.closest('pre,code'))return;
+    t.nodeValue=t.nodeValue.replace(/[ \t ]{2,}/g,' ').replace(/[ \t ]+([,.;:!?])/g,'$1');
+  });
 }
 
 /* ---------- pretty-print + diff ---------- */
@@ -390,50 +412,57 @@ function lcsDiff(a,b){const n=a.length,m=b.length;const dp=Array.from({length:n+
   while(i<n){ops.push({t:'del',v:a[i]});i++;}while(j<m){ops.push({t:'add',v:b[j]});j++;}return ops;}
 function visibleText(html){return parseBody(html).textContent.replace(/\s+/g,' ').trim();}
 
-/* ---------- previews ---------- */
-function previewCss(style){
-  const base="html{font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1b2430;line-height:1.55}body{margin:0;padding:10px 14px}img{max-width:100%}h2{font-size:20px}h3{font-size:16px}a{color:#16467f}";
-  if(style==='reading')return base+"body{max-width:70ch}body *{font-family:Arial,Helvetica,sans-serif !important;color:#1b2430 !important;background:transparent !important}p,li,span,td,div{font-size:15px !important}a{color:#0b4ea2 !important;text-decoration:underline !important}";
-  return base;
-}
-function renderPreview(iframe,html,style){iframe.srcdoc='<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><style>'+previewCss(style)+'</style></head><body>'+html+'</body></html>';}
+/* ===================== EDITOR (assisted, live) ===================== */
+let edLiveFindings=[];
+function edAud(){return document.querySelector('input[name="edAud"]:checked').value;}
+function edRowHtml(icon,cls,txt){return `<div class="row"><span class="${cls}">${icon}</span><span>${escapeHtml(txt)}</span></div>`;}
 
-/* ===================== EDITOR ===================== */
-let edCleaned='';
-function edRun(){
+function edLoad(){
   const html=document.getElementById('edInput').value;
-  const aud=document.querySelector('input[name="edAud"]:checked').value;
-  const {findings}=analyze(html,aud);
-  edCleaned=clean(html);
-
-  const auto=findings.filter(f=>f.fix==='auto');
-  const flags=findings.filter(f=>f.fix==='flag');
-  const rowHtml=(icon,cls,txt)=>`<div class="row"><span class="${cls}">${icon}</span><span>${escapeHtml(txt)}</span></div>`;
+  const auto=analyze(html,edAud()).findings.filter(f=>f.fix==='auto');
+  document.getElementById('edWork').innerHTML=clean(html);
   document.getElementById('edAuto').innerHTML = auto.length
-    ? auto.map(f=>rowHtml('✓','ok',f.action)).join('')
+    ? auto.map(f=>edRowHtml('✓','ok',f.action)).join('')
     : '<div class="empty">Nothing needed auto-fixing.</div>';
-  document.getElementById('edFlags').innerHTML = flags.length
-    ? flags.map(f=>rowHtml('⚠','warn',f.action)).join('')
-    : '<div class="empty">Nothing to flag — looks ready to submit.</div>';
-  document.getElementById('edStatus').textContent =
-    `Checks complete: ${auto.length} auto-fixed, ${flags.length} need your attention.`;
+  edCheck();
+}
 
-  document.getElementById('edCleanSource').value=prettyLines(edCleaned).join('\n');
-  edRenderClean();
+function edCheck(){
+  const work=document.getElementById('edWork');
+  edLiveFindings=analyzeBody(work,edAud()).findings.filter(f=>f.fix==='flag');
+  edRenderFlags();
 
-  // diff
-  const a=visibleText(html).split(/(\s+)/),b=visibleText(edCleaned).split(/(\s+)/);
+  const cleaned=clean(work.innerHTML);
+  document.getElementById('edCleanSource').value=prettyLines(cleaned).join('\n');
+
+  const a=visibleText(document.getElementById('edInput').value).split(/(\s+)/),b=visibleText(work.innerHTML).split(/(\s+)/);
   const ops=lcsDiff(a,b);const changed=ops.some(o=>o.t!=='eq'&&o.v.trim());
   let dh=ops.map(o=>{const v=escapeHtml(o.v);if(o.t==='eq')return v;if(!o.v.trim())return o.t==='del'?'':v;return o.t==='del'?`<del>${v}</del>`:`<ins>${v}</ins>`;}).join('');
-  if(!changed)dh='<span class="empty">No wording changes — only formatting/structure was cleaned.</span>';
+  if(!changed)dh='<span class="empty">No wording changes yet — only formatting/structure was cleaned.</span>';
   document.getElementById('edDiff').innerHTML=dh;
-  document.getElementById('edStruct').innerHTML = auto.length
-    ? '<h3>Structural changes</h3><ul>'+auto.map(f=>'<li>'+escapeHtml(f.action)+'</li>').join('')+'</ul>' : '';
+
+  document.getElementById('edStatus').textContent = edLiveFindings.length
+    ? `${edLiveFindings.length} item(s) still need your attention.`
+    : 'All clear — copy the cleaned HTML back into ServiceNow.';
 }
-function edStyle(){return document.querySelector('#edCleanToggle button.active').dataset.style;}
-function edRenderClean(){
-  const style=edStyle();const ifr=document.getElementById('edCleanPreview');const src=document.getElementById('edCleanSourceWrap');
-  if(style==='source'){ifr.hidden=true;src.hidden=false;}else{src.hidden=true;ifr.hidden=false;renderPreview(ifr,edCleaned,style);}
+
+function edRenderFlags(){
+  const box=document.getElementById('edFlags');
+  if(!edLiveFindings.length){box.innerHTML='<div class="empty">Nothing left to fix — ready to copy back.</div>';return;}
+  box.innerHTML=edLiveFindings.map((f,i)=>{
+    if(f.kind==='alt')
+      return `<div class="fixitem"><div class="fixhd warn">⚠ Image needs a description (alt text)</div><div class="fixsub">${escapeHtml(f.detail||'')}</div><div class="fixctl"><input type="text" id="edfix${i}" aria-label="Describe this image" placeholder="e.g., Wi-Fi settings screen showing District-Guest"><button class="ghost" data-i="${i}" data-act="alt">Apply</button></div></div>`;
+    if(f.kind==='linktext')
+      return `<div class="fixitem"><div class="fixhd warn">⚠ Link text isn't descriptive</div><div class="fixsub">${escapeHtml(f.detail||'')}</div><div class="fixctl"><input type="text" id="edfix${i}" aria-label="Better link text" value="${escapeHtml(f.current||'')}"><button class="ghost" data-i="${i}" data-act="linktext">Apply</button></div></div>`;
+    return `<div class="fixitem"><div class="fixhd warn">⚠ ${escapeHtml(f.check)}</div><div class="fixsub">${escapeHtml(f.tip)}</div></div>`;
+  }).join('');
+  box.querySelectorAll('button[data-act]').forEach(btn=>btn.addEventListener('click',()=>{
+    const i=+btn.dataset.i;const f=edLiveFindings[i];const val=(document.getElementById('edfix'+i).value||'').trim();
+    if(!val)return;
+    if(btn.dataset.act==='alt')f.node.setAttribute('alt',val);
+    else if(btn.dataset.act==='linktext')f.node.textContent=val;
+    edCheck();
+  }));
 }
 
 /* ===================== REVIEWER ===================== */
@@ -484,7 +513,7 @@ function setMode(mode){
     document.getElementById('tgRev').setAttribute('aria-pressed',mode==='reviewer'?'true':'false');}
   else tg.hidden=true;
   lsSet('kbh.mode',mode);
-  if(mode==='editor')edRun(); else rvRun();
+  if(mode==='editor'){const w=document.getElementById('edWork');w.innerHTML.trim()?edCheck():edLoad();} else rvRun();
 }
 function tryUnlock(){
   const code=prompt('Enter the team-lead code:');
@@ -494,11 +523,10 @@ function tryUnlock(){
 }
 
 /* ---------- wiring ---------- */
-document.querySelectorAll('#edCleanToggle button').forEach(b=>b.addEventListener('click',()=>{
-  document.querySelectorAll('#edCleanToggle button').forEach(x=>{const on=x===b;x.classList.toggle('active',on);x.setAttribute('aria-pressed',on?'true':'false');});edRenderClean();}));
-document.getElementById('edRun').addEventListener('click',edRun);
+document.getElementById('edLoad').addEventListener('click',edLoad);
 document.getElementById('edCopy').addEventListener('click',()=>copyText(document.getElementById('edCleanSource').value,document.getElementById('edCopyStatus')));
-document.querySelectorAll('input[name="edAud"]').forEach(r=>r.addEventListener('change',edRun));
+document.querySelectorAll('input[name="edAud"]').forEach(r=>r.addEventListener('change',()=>{document.getElementById('edWork').innerHTML.trim()?edCheck():edLoad();}));
+let edTimer;document.getElementById('edWork').addEventListener('input',()=>{clearTimeout(edTimer);edTimer=setTimeout(edCheck,350);});
 
 document.getElementById('rvRun').addEventListener('click',rvRun);
 document.getElementById('rvNotes').addEventListener('input',rvBuild);
